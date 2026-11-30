@@ -1,0 +1,650 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="TODO">
+<meta name="robots" content="noindex,nofollow">
+<title>TODO</title>
+<style>
+/* 溜めないTODO：案件ごとに「次の一手」は3件まで、今日は5件まで、14日止まったら棚卸しへ */
+:root{
+  --bg:#f2f2f7; --card:#fff; --ink:#1c1c1e; --muted:#8a8a8e; --sep:#e5e5ea; --fill:#ececf0; --tint:#007aff;
+  --danger:#ff3b30; --good:#34c759; --warn-bg:#fff4e0; --warn-ink:#9a5a00;
+  --c-blue:#007aff; --c-indigo:#5856d6; --c-purple:#af52de; --c-pink:#ff2d55; --c-red:#ff3b30; --c-orange:#ff9500;
+  --c-yellow:#ffcc00; --c-green:#34c759; --c-teal:#30b0c7; --c-gray:#8e8e93; --c-brown:#a2845e;
+  --shadow:0 1px 2px rgba(0,0,0,.04),0 4px 16px rgba(0,0,0,.04);
+  --sys:-apple-system,BlinkMacSystemFont,"SF Pro Text","Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP",system-ui,sans-serif;
+  --round:ui-rounded,"SF Pro Rounded",-apple-system,BlinkMacSystemFont,"Hiragino Maru Gothic ProN","Hiragino Sans",system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#000; --card:#1c1c1e; --ink:#f2f2f7; --muted:#8d8d93; --sep:#38383a; --fill:#2c2c2e; --tint:#0a84ff;
+  --danger:#ff453a; --good:#30d158; --warn-bg:#332500; --warn-ink:#ffcc66;
+  --c-blue:#0a84ff; --c-indigo:#5e5ce6; --c-purple:#bf5af2; --c-pink:#ff375f; --c-red:#ff453a; --c-orange:#ff9f0a;
+  --c-yellow:#ffd60a; --c-green:#30d158; --c-teal:#40c8e0; --c-gray:#98989d; --c-brown:#b59469;
+  --shadow:none; color-scheme:dark}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sys);font-size:15px;line-height:1.45;-webkit-font-smoothing:antialiased;word-break:auto-phrase}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid color-mix(in srgb,var(--tint) 45%,transparent);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+.shell{max-width:1240px;margin:0 auto;padding:24px max(16px,env(safe-area-inset-right,0px)) calc(96px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:grid;gap:28px}
+.col{display:flex;flex-direction:column;gap:20px;min-width:0}
+@media (min-width:920px){
+  html,body{height:100%}
+  .shell{grid-template-columns:minmax(0,400px) minmax(0,1fr);height:100%;padding-bottom:0}
+  .col{overflow-y:auto;min-height:0;padding-bottom:40px;scrollbar-width:none}
+  .col::-webkit-scrollbar{display:none}
+  .seg .only-narrow{display:none}
+}
+@media (max-width:919px){
+  .shell>.col{display:none}
+  .shell>.col.show{display:flex}
+  body[data-tab="today"] #todayCol{display:flex}
+  body:not([data-tab="today"]) #mainCol{display:flex}
+  body[data-tab="today"] #mainCol{display:none}
+  .seg{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:20;box-shadow:0 6px 24px rgba(0,0,0,.14)}
+}
+
+.top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding:0 4px}
+.date{font-size:13px;font-weight:600;color:var(--muted)}
+h1{font-size:34px;font-weight:700;letter-spacing:-.02em;margin:2px 0 0;line-height:1.1}
+h2{font-size:22px;font-weight:700;margin:0;letter-spacing:-.01em}
+.card{background:var(--card);border-radius:16px;box-shadow:var(--shadow)}
+.label{font-size:13px;color:var(--muted);padding:0 16px 6px;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.label b{font-weight:600;color:var(--ink)}
+.sync{font-size:12px;color:var(--muted);text-align:right}
+.sync.bad{color:var(--danger)}
+
+/* quick add */
+.add{padding:12px;display:flex;flex-direction:column;gap:10px}
+.addrow{display:flex;gap:8px}
+.addrow input{flex:1;min-width:0;border:none;background:var(--fill);border-radius:10px;padding:11px 12px;font-size:16px}
+.addrow button{border:none;background:var(--tint);color:#fff;border-radius:10px;padding:0 16px;font-weight:600}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid var(--sep);background:transparent;border-radius:999px;padding:4px 11px;font-size:13px;display:inline-flex;align-items:center;gap:6px}
+.chip .dot{width:8px;height:8px;border-radius:50%;background:var(--c)}
+.chip[aria-pressed="true"]{background:color-mix(in srgb,var(--c,var(--tint)) 16%,transparent);border-color:color-mix(in srgb,var(--c,var(--tint)) 50%,transparent);font-weight:600}
+.chip.sun[aria-pressed="true"]{--c:var(--c-orange)}
+
+/* task rows */
+.list{list-style:none;margin:0;padding:0}
+.row{display:flex;align-items:flex-start;gap:10px;padding:10px 12px 10px 14px;position:relative}
+.row+.row::before{content:"";position:absolute;top:0;left:46px;right:0;border-top:1px solid var(--sep)}
+.check{flex:none;width:24px;height:24px;border-radius:50%;border:2px solid var(--c);background:transparent;padding:0;margin-top:1px;display:grid;place-items:center}
+.check svg{width:13px;height:13px;stroke:#fff;stroke-width:3;fill:none;opacity:0}
+.row.done .check{background:var(--c)}
+.row.done .check svg{opacity:1}
+.row.done .ttl{color:var(--muted);text-decoration:line-through}
+.body{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px;text-align:left;border:none;background:none;padding:2px 0}
+.ttl{font-size:15px;overflow-wrap:anywhere}
+.meta{font-size:12px;color:var(--muted);display:flex;gap:8px;flex-wrap:wrap}
+.meta .proj{display:inline-flex;align-items:center;gap:4px}
+.meta .proj::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--c)}
+.meta .over{color:var(--danger);font-weight:600}
+.meta .soon{color:var(--warn-ink)}
+.meta .note::before{content:"📝"}
+.icon{flex:none;border:none;background:none;width:32px;height:32px;border-radius:8px;display:grid;place-items:center;color:var(--muted);padding:0}
+.icon:hover{background:var(--fill)}
+.icon svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.icon.on{color:var(--c-orange)}
+.icon.on svg{fill:currentColor}
+.empty{padding:16px;color:var(--muted);font-size:14px}
+.cap{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.cap.full{color:var(--warn-ink);font-weight:600}
+
+/* banners */
+.banner{border-radius:14px;padding:12px 14px;font-size:14px;display:flex;align-items:center;gap:10px;background:var(--warn-bg);color:var(--warn-ink);border:none;text-align:left;width:100%}
+.banner b{font-weight:700}
+.banner .go{margin-left:auto;font-weight:600;white-space:nowrap}
+.carry .row{align-items:center}
+.btns{display:flex;gap:6px;flex:none}
+.sbtn{border:none;background:var(--fill);border-radius:8px;padding:6px 10px;font-size:13px;font-weight:600;white-space:nowrap}
+.sbtn.pri{background:color-mix(in srgb,var(--tint) 14%,transparent);color:var(--tint)}
+.sbtn.dng{color:var(--danger)}
+
+/* segmented */
+.seg{display:inline-flex;background:var(--fill);border-radius:10px;padding:2px;gap:2px}
+.seg button{border:none;background:transparent;border-radius:8px;padding:6px 14px;font-size:14px;font-weight:600;color:var(--ink);display:inline-flex;gap:6px;align-items:center}
+.seg button[aria-selected="true"]{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.badge{background:var(--danger);color:#fff;border-radius:999px;font-size:11px;min-width:18px;height:18px;display:inline-grid;place-items:center;padding:0 5px;font-variant-numeric:tabular-nums}
+@media (max-width:919px){.seg{background:color-mix(in srgb,var(--fill) 88%,transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}}
+
+/* projects */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px;align-items:start}
+.pcard{overflow:hidden}
+.phead{display:flex;align-items:center;gap:10px;padding:14px 10px 6px 16px}
+.phead .pdot{width:12px;height:12px;border-radius:50%;background:var(--c);flex:none}
+.phead h3{margin:0;font-size:17px;font-weight:700;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sub{font-size:12px;color:var(--muted);padding:6px 16px 2px;font-weight:600;letter-spacing:.02em}
+.inadd{display:flex;align-items:center;gap:10px;padding:8px 12px 8px 14px;border-top:1px solid var(--sep)}
+.inadd .plus{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;color:var(--c);font-size:20px;line-height:1;flex:none}
+.inadd input{flex:1;min-width:0;border:none;background:transparent;padding:6px 0;font-size:15px}
+.inadd input:focus{outline:none}
+details.bk{border-top:1px solid var(--sep)}
+details.bk summary{list-style:none;padding:10px 16px;font-size:13px;color:var(--muted);cursor:pointer;display:flex;justify-content:space-between}
+details.bk summary::-webkit-details-marker{display:none}
+details.bk summary::after{content:"›";transform:rotate(90deg);transition:transform .2s}
+details.bk[open] summary::after{transform:rotate(-90deg)}
+details.bk .row .ttl{color:color-mix(in srgb,var(--ink) 78%,transparent)}
+.newproj{border:2px dashed var(--sep);background:transparent;border-radius:16px;padding:18px;color:var(--muted);font-weight:600}
+.archived{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px;color:var(--muted);padding:0 4px}
+
+/* review & done */
+.rv .row{flex-wrap:wrap}
+.rv .btns{width:100%;padding-left:34px}
+.daygroup .label{padding-top:8px}
+.intro{font-size:14px;color:var(--muted);margin:0;padding:0 4px;text-wrap:pretty}
+
+/* dialogs */
+dialog{border:none;border-radius:18px;padding:0;background:var(--card);color:var(--ink);width:min(520px,calc(100vw - 24px));box-shadow:0 20px 60px rgba(0,0,0,.25)}
+dialog::backdrop{background:rgba(0,0,0,.35)}
+.dlg{padding:20px;display:flex;flex-direction:column;gap:14px}
+.dlg h2{font-size:18px}
+.field{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--muted)}
+.field input,.field textarea,.field select{border:none;background:var(--fill);border-radius:10px;padding:10px 12px;font-size:16px;color:var(--ink)}
+.field textarea{min-height:90px;resize:vertical}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.two input,.two select{width:100%;min-width:0}
+.dseg{display:flex;background:var(--fill);border-radius:10px;padding:2px}
+.dseg button{flex:1;border:none;background:transparent;border-radius:8px;padding:8px 4px;font-size:14px;font-weight:600}
+.dseg button[aria-pressed="true"]{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.swatches{display:flex;gap:8px;flex-wrap:wrap}
+.swatches button{width:30px;height:30px;border-radius:50%;border:3px solid transparent;background:var(--c);padding:0}
+.swatches button[aria-pressed="true"]{border-color:var(--card);box-shadow:0 0 0 2px var(--c)}
+.dfoot{display:flex;gap:8px;justify-content:space-between;align-items:center;padding-top:4px}
+.dfoot .r{display:flex;gap:8px}
+.btn{border:none;border-radius:10px;padding:10px 16px;font-weight:600;background:var(--fill)}
+.btn.pri{background:var(--tint);color:#fff}
+.btn.dng{background:transparent;color:var(--danger);padding-inline:4px}
+.hint{font-size:12px;color:var(--warn-ink)}
+
+/* toast */
+.toast{position:fixed;left:50%;bottom:calc(76px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);opacity:0;pointer-events:none;background:#1c1c1e;color:#fff;border-radius:12px;padding:10px 14px;font-size:14px;display:flex;gap:14px;align-items:center;transition:.25s;z-index:50;max-width:calc(100vw - 32px)}
+@media (prefers-color-scheme:dark){.toast{background:#3a3a3c}}
+@media (min-width:920px){.toast{bottom:28px}}
+.toast.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.toast button{border:none;background:none;color:#64d2ff;font-weight:700;padding:0}
+
+/* lock */
+.lock{position:fixed;inset:0;background:var(--bg);display:grid;place-items:center;z-index:100;padding:16px}
+.lockcard{padding:24px;width:min(360px,100%);display:flex;flex-direction:column;gap:12px}
+.lockcard h2{font-size:22px}
+.lockcard p{margin:0;color:var(--muted);font-size:14px}
+.lockcard input{border:none;background:var(--fill);border-radius:10px;padding:12px;font-size:16px}
+.lockcard button{border:none;background:var(--tint);color:#fff;border-radius:10px;padding:12px;font-weight:600}
+.lockmsg{color:var(--danger)!important}
+.foot{font-size:12px;color:var(--muted);padding:0 4px;display:flex;gap:12px;flex-wrap:wrap}
+.foot button{border:none;background:none;color:var(--tint);padding:0;font-size:12px}
+</style>
+</head>
+<body data-tab="today">
+<div class="lock" id="lock" hidden>
+  <form class="card lockcard" id="lockForm">
+    <h2>TODO</h2>
+    <p>習慣ログと同じ合言葉を入力してください。この端末に記憶されるので、次からは入力不要です。</p>
+    <label for="keyInput" class="sr">合言葉</label>
+    <input id="keyInput" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="合言葉">
+    <p class="lockmsg" id="lockMsg" hidden></p>
+    <button type="submit">開く</button>
+  </form>
+</div>
+
+<div class="shell">
+  <section class="col" id="todayCol" aria-label="今日">
+    <div class="top">
+      <div><div class="date" id="dateLine"></div><h1>今日</h1></div>
+      <div class="sync" id="sync"></div>
+    </div>
+    <form class="card add" id="addForm" autocomplete="off">
+      <div class="addrow">
+        <label for="addInput" class="sr">やることを追加</label>
+        <input id="addInput" placeholder="やることを追加" enterkeyhint="done">
+        <button type="submit">追加</button>
+      </div>
+      <div class="chips" id="addChips"></div>
+    </form>
+    <button class="banner" id="staleBanner" hidden></button>
+    <div id="carry"></div>
+    <div>
+      <div class="label"><span><b>今日やる</b></span><span class="cap" id="todayCap"></span></div>
+      <ul class="card list" id="todayList"></ul>
+    </div>
+    <div id="dueBox"></div>
+    <div class="foot"><span>次の一手は案件ごとに3件・今日は5件まで。14日止まったら棚卸しへ。</span><button id="forget" type="button">この端末から合言葉を消す</button></div>
+  </section>
+
+  <section class="col" id="mainCol" aria-label="案件">
+    <div class="top">
+      <h2 id="mainTitle">案件</h2>
+    </div>
+    <div id="view"></div>
+  </section>
+</div>
+
+<nav class="seg" id="seg" role="tablist" aria-label="表示">
+  <button role="tab" data-tab="today" class="only-narrow">今日</button>
+  <button role="tab" data-tab="projects">案件</button>
+  <button role="tab" data-tab="review">棚卸し<span class="badge" id="reviewBadge" hidden></span></button>
+  <button role="tab" data-tab="done">完了</button>
+</nav>
+
+<dialog id="taskDlg">
+  <form class="dlg" id="taskForm" method="dialog">
+    <h2>タスク</h2>
+    <label class="field">やること<input id="tTitle" required maxlength="300"></label>
+    <label class="field">メモ<textarea id="tNote" maxlength="5000"></textarea></label>
+    <div class="two">
+      <label class="field">案件<select id="tProject"></select></label>
+      <label class="field">期限<input id="tDue" type="date"></label>
+    </div>
+    <div class="field">置き場所
+      <div class="dseg" id="tStatus">
+        <button type="button" data-v="next">次の一手</button>
+        <button type="button" data-v="backlog">控え</button>
+        <button type="button" data-v="someday">いつか</button>
+      </div>
+    </div>
+    <label class="field" style="flex-direction:row;align-items:center;gap:8px;color:var(--ink);font-size:15px"><input type="checkbox" id="tToday" style="width:20px;height:20px">今日やる</label>
+    <div class="hint" id="tHint" hidden></div>
+    <div class="dfoot">
+      <button type="button" class="btn dng" id="tDrop">捨てる</button>
+      <div class="r"><button type="button" class="btn" id="tCancel">閉じる</button><button type="submit" class="btn pri">保存</button></div>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="projDlg">
+  <form class="dlg" id="projForm" method="dialog">
+    <h2 id="pTitle">案件</h2>
+    <label class="field">名前<input id="pName" required maxlength="60"></label>
+    <div class="field">色<div class="swatches" id="pColors"></div></div>
+    <div class="dfoot">
+      <button type="button" class="btn dng" id="pArchive">しまう</button>
+      <div class="r"><button type="button" class="btn" id="pCancel">閉じる</button><button type="submit" class="btn pri">保存</button></div>
+    </div>
+  </form>
+</dialog>
+
+<div class="toast" id="toast" role="status"><span id="toastMsg"></span><button id="toastUndo" hidden>取り消す</button></div>
+
+<script>
+"use strict";
+const NEXT_MAX=3, TODAY_MAX=5, STALE_DAYS=14, SOMEDAY_STALE_DAYS=60;
+const COLORS=["blue","indigo","purple","pink","red","orange","yellow","green","teal","gray","brown"];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pad=n=>String(n).padStart(2,"0");
+const iso=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const todayStr=()=>iso(new Date());
+const parseDay=s=>{const [y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d)};
+const daysBetween=(a,b)=>Math.round((parseDay(b)-parseDay(a))/864e5);
+const md=s=>{const d=parseDay(s);return `${d.getMonth()+1}/${d.getDate()}`};
+const WD="日月火水木金土";
+const uuid=()=>crypto.randomUUID?crypto.randomUUID():"10000000-1000-4000-8000-100000000000".replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16));
+const ICON={
+  check:'<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></svg>',
+  sun:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
+  up:'<svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg>',
+  more:'<svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg>',
+};
+
+// ---- state
+let projects=[], todos=[];
+let tab=matchMedia("(min-width:920px)").matches?"projects":"today";
+let addProject=localStorage.getItem("todo_addproj")||"", addToday=false;
+let dirty={tasks:{},projects:{}};
+try{const c=JSON.parse(localStorage.getItem("todo_cache")||"{}");projects=c.projects||[];todos=c.todos||[]}catch(e){}
+try{dirty=JSON.parse(localStorage.getItem("todo_dirty")||"")||dirty}catch(e){}
+const persist=()=>{try{localStorage.setItem("todo_cache",JSON.stringify({projects,todos}));localStorage.setItem("todo_dirty",JSON.stringify(dirty))}catch(e){}};
+
+const proj=id=>projects.find(p=>p.id===id)||{id,name:"（不明な案件）",color:"gray"};
+const activeProjects=()=>projects.filter(p=>!p.archived).sort((a,b)=>a.sort-b.sort);
+const open=t=>t.status==="next"||t.status==="backlog"||t.status==="someday";
+const ofProject=(pid,status)=>todos.filter(t=>t.project===pid&&t.status===status).sort((a,b)=>a.sort-b.sort);
+const isToday=t=>t.today===todayStr()&&(t.status==="next"||t.status==="backlog");
+const isCarry=t=>t.today&&t.today<todayStr()&&(t.status==="next"||t.status==="backlog");
+const todayCount=()=>todos.filter(isToday).length;
+const ageDays=t=>(Date.now()-Date.parse(t.touched_at))/864e5;
+const isStale=t=>((t.status==="next"||t.status==="backlog")&&ageDays(t)>=STALE_DAYS&&!isToday(t))||(t.status==="someday"&&ageDays(t)>=SOMEDAY_STALE_DAYS);
+const maxSort=()=>todos.reduce((m,t)=>Math.max(m,t.sort||0),0);
+
+// ---- changes
+function put(t,{touch=true}={}){
+  if(touch)t.touched_at=new Date().toISOString();
+  const i=todos.findIndex(x=>x.id===t.id);
+  if(i<0)todos.push(t);else todos[i]=t;
+  dirty.tasks[t.id]={...t};persist();
+}
+function putProject(p){
+  const i=projects.findIndex(x=>x.id===p.id);
+  if(i<0)projects.push(p);else projects[i]=p;
+  dirty.projects[p.id]={...p};persist();
+}
+let undoSnap=null;
+function snapshot(ids){undoSnap=ids.map(id=>{const t=todos.find(x=>x.id===id);return t?{...t}:null}).filter(Boolean)}
+function commit(msg,{undo=false}={}){render();flush();if(msg)toast(msg,undo)}
+
+function addTask(title,pid,today){
+  title=title.trim();if(!title)return;
+  if(!projects.some(p=>p.id===pid&&!p.archived)){toast("案件を選んでください");return false}
+  const nextFull=ofProject(pid,"next").length>=NEXT_MAX;
+  let wantToday=today&&todayCount()<TODAY_MAX;
+  const now=new Date().toISOString();
+  put({id:uuid(),project:pid,title,note:"",status:nextFull?"backlog":"next",today:wantToday?todayStr():null,due:null,sort:maxSort()+1,created_at:now,touched_at:now,done_at:null});
+  const msgs=[];
+  if(nextFull)msgs.push("次の一手が3件埋まっているので「控え」に入れました");
+  if(today&&!wantToday)msgs.push("今日は5件まで。今日やるには入れていません");
+  commit(msgs.join("。"));
+  return true;
+}
+function promoteFromBacklog(pid){
+  if(ofProject(pid,"next").length>=NEXT_MAX)return null;
+  const b=ofProject(pid,"backlog")[0];if(!b)return null;
+  b.status="next";b.sort=maxSort()+1;put(b);return b;
+}
+function complete(id){
+  const t=todos.find(x=>x.id===id);if(!t)return;
+  const pid=t.project;
+  const ids=[id,...ofProject(pid,"backlog").slice(0,1).map(x=>x.id)];
+  snapshot(ids);
+  t.status="done";t.done_at=new Date().toISOString();put(t);
+  const up=promoteFromBacklog(pid);
+  commit(up?`完了。控えから「${up.title}」を次の一手に上げました`:"完了しました",{undo:true});
+}
+function reopen(id){
+  const t=todos.find(x=>x.id===id);if(!t)return;
+  snapshot([id]);
+  t.status=ofProject(t.project,"next").length<NEXT_MAX?"next":"backlog";t.done_at=null;t.today=null;put(t);
+  commit(t.status==="next"?"次の一手に戻しました":"次の一手が埋まっているので控えに戻しました",{undo:true});
+}
+function toggleToday(id){
+  const t=todos.find(x=>x.id===id);if(!t)return;
+  if(isToday(t)){t.today=null;put(t);commit()}
+  else{
+    if(todayCount()>=TODAY_MAX){toast("今日は5件まで。どれかを外してから入れてください");return}
+    t.today=todayStr();put(t);commit();
+  }
+}
+function promote(id){
+  const t=todos.find(x=>x.id===id);if(!t)return;
+  if(ofProject(t.project,"next").length>=NEXT_MAX){toast("次の一手は3件まで。どれかを終わらせるか控えに下げてください");return}
+  t.status="next";t.sort=maxSort()+1;put(t);commit();
+}
+function setStatus(id,status,msg){
+  const t=todos.find(x=>x.id===id);if(!t)return;
+  snapshot([id]);
+  if(status==="dropped"||status==="someday")t.today=null;
+  t.status=status;put(t);
+  if(status==="dropped"||status==="someday")promoteFromBacklog(t.project);
+  commit(msg,{undo:true});
+}
+function keep(id){const t=todos.find(x=>x.id===id);if(!t)return;put(t);commit("残しました。また14日後に聞きます")}
+function undo(){
+  if(!undoSnap)return;
+  for(const s of undoSnap)put(s,{touch:false});
+  undoSnap=null;commit("取り消しました");
+}
+
+// ---- render
+const dueMeta=t=>{
+  if(!t.due)return"";
+  const d=daysBetween(todayStr(),t.due);
+  if(d<0)return `<span class="over">${md(t.due)}期限・${-d}日過ぎ</span>`;
+  if(d===0)return `<span class="over">今日まで</span>`;
+  if(d<=3)return `<span class="soon">${md(t.due)}まで（あと${d}日）</span>`;
+  return `<span>${md(t.due)}まで</span>`;
+};
+function row(t,{showProj=false,mode="normal"}={}){
+  const p=proj(t.project),c=`var(--c-${p.color})`,done=t.status==="done";
+  const meta=[showProj?`<span class="proj" style="--c:${c}">${esc(p.name)}</span>`:"",t.status==="backlog"&&showProj?"<span>控え</span>":"",dueMeta(t),t.note?'<span class="note"></span>':""].filter(Boolean).join("");
+  let right="";
+  if(mode==="normal")right=`<button class="icon${isToday(t)?" on":""}" data-act="today" data-id="${t.id}" aria-label="${isToday(t)?"今日やるから外す":"今日やるに入れる"}" title="${isToday(t)?"今日やるから外す":"今日やる"}">${ICON.sun}</button>`;
+  if(mode==="backlog")right=`<button class="icon" data-act="promote" data-id="${t.id}" aria-label="次の一手に上げる" title="次の一手に上げる">${ICON.up}</button><button class="icon${isToday(t)?" on":""}" data-act="today" data-id="${t.id}" aria-label="今日やる" title="今日やる">${ICON.sun}</button>`;
+  if(mode==="done")right=`<button class="sbtn" data-act="reopen" data-id="${t.id}">戻す</button>`;
+  if(mode==="someday")right=`<button class="sbtn" data-act="unsomeday" data-id="${t.id}">控えに戻す</button>`;
+  return `<li class="row${done?" done":""}" style="--c:${c}">
+    <button class="check" data-act="${done?"reopen":"complete"}" data-id="${t.id}" aria-label="${done?"未完了に戻す":"完了にする"}：${esc(t.title)}">${ICON.check}</button>
+    <button class="body" data-act="edit" data-id="${t.id}"><span class="ttl">${esc(t.title)}</span>${meta?`<span class="meta">${meta}</span>`:""}</button>
+    ${right}</li>`;
+}
+function renderToday(){
+  const n=new Date();$("dateLine").textContent=`${n.getMonth()+1}月${n.getDate()}日（${WD[n.getDay()]}）`;
+  // add chips
+  const aps=activeProjects();
+  if(!aps.some(p=>p.id===addProject))addProject=aps[0]?.id||"";
+  $("addChips").innerHTML=aps.map(p=>`<button type="button" class="chip" style="--c:var(--c-${p.color})" data-act="addproj" data-id="${p.id}" aria-pressed="${p.id===addProject}"><span class="dot"></span>${esc(p.name)}</button>`).join("")
+    +`<button type="button" class="chip sun" data-act="addtoday" aria-pressed="${addToday}">☀ 今日やる</button>`;
+  // stale banner
+  const st=todos.filter(isStale).length;
+  $("staleBanner").hidden=!st;
+  $("staleBanner").innerHTML=`<span>止まっているタスクが<b>${st}件</b>。片付けると見通しが戻ります</span><span class="go">棚卸し ›</span>`;
+  // carry-over
+  const carry=todos.filter(isCarry).sort((a,b)=>a.today<b.today?-1:1);
+  $("carry").innerHTML=carry.length?`<div class="label"><span><b>やり残し</b>（今日もやるか決める）</span><span class="cap">${carry.length}件</span></div>
+    <ul class="card list carry">${carry.map(t=>{const p=proj(t.project);return `<li class="row" style="--c:var(--c-${p.color})">
+      <button class="body" data-act="edit" data-id="${t.id}"><span class="ttl">${esc(t.title)}</span><span class="meta"><span class="proj" style="--c:var(--c-${p.color})">${esc(p.name)}</span><span>${md(t.today)}から</span></span></button>
+      <span class="btns"><button class="sbtn pri" data-act="carrytoday" data-id="${t.id}">今日も</button><button class="sbtn" data-act="carryoff" data-id="${t.id}">外す</button></span></li>`}).join("")}</ul>`:"";
+  // today
+  const list=todos.filter(isToday).sort((a,b)=>(a.due||"9")<(b.due||"9")?-1:(a.due||"9")>(b.due||"9")?1:a.sort-b.sort);
+  const doneToday=todos.filter(t=>t.status==="done"&&t.done_at&&iso(new Date(t.done_at))===todayStr()&&t.today===todayStr());
+  const cnt=list.length;
+  $("todayCap").textContent=`${cnt}/${TODAY_MAX}`;$("todayCap").className="cap"+(cnt>=TODAY_MAX?" full":"");
+  $("todayList").innerHTML=list.length||doneToday.length?list.map(t=>row(t,{showProj:true})).join("")+doneToday.map(t=>row(t,{showProj:true,mode:"done"})).join("")
+    :`<li class="empty">まだありません。案件の ☀ を押すか、上で「☀ 今日やる」を選んで追加します。</li>`;
+  // due soon (not in today)
+  const due=todos.filter(t=>(t.status==="next"||t.status==="backlog")&&t.due&&daysBetween(todayStr(),t.due)<=3&&!isToday(t)).sort((a,b)=>a.due<b.due?-1:1);
+  $("dueBox").innerHTML=due.length?`<div class="label"><span><b>期限が近い</b></span><span class="cap">3日以内</span></div><ul class="card list">${due.map(t=>row(t,{showProj:true})).join("")}</ul>`:"";
+}
+function renderProjects(){
+  const aps=activeProjects();
+  const cards=aps.map(p=>{
+    const c=`var(--c-${p.color})`,nx=ofProject(p.id,"next"),bk=ofProject(p.id,"backlog"),sd=ofProject(p.id,"someday");
+    return `<article class="card pcard" style="--c:${c}">
+      <div class="phead"><span class="pdot"></span><h3>${esc(p.name)}</h3><span class="cap${nx.length>=NEXT_MAX?" full":""}">次の一手 ${nx.length}/${NEXT_MAX}</span><button class="icon" data-act="editproj" data-id="${p.id}" aria-label="${esc(p.name)}を編集">${ICON.more}</button></div>
+      <ul class="list">${nx.map(t=>row(t)).join("")||`<li class="empty">次の一手がありません。下に書くとここに入ります。</li>`}</ul>
+      <form class="inadd" data-act="inadd" data-id="${p.id}" autocomplete="off"><span class="plus">＋</span><input aria-label="${esc(p.name)}に追加" placeholder="${nx.length>=NEXT_MAX?"追加（控えに入ります）":"追加"}" enterkeyhint="done"></form>
+      ${bk.length?`<details class="bk" data-pid="${p.id}"${openBk.has(p.id)?" open":""}><summary><span>控え ${bk.length}件</span></summary><ul class="list">${bk.map(t=>row(t,{mode:"backlog"})).join("")}</ul></details>`:""}
+      ${sd.length?`<details class="bk" data-pid="${p.id}:s"${openBk.has(p.id+":s")?" open":""}><summary><span>いつか ${sd.length}件</span></summary><ul class="list">${sd.map(t=>row(t,{mode:"someday"})).join("")}</ul></details>`:""}
+    </article>`;
+  }).join("");
+  const arch=projects.filter(p=>p.archived);
+  return `<div class="grid">${cards}<button class="newproj" data-act="newproj">＋ 案件を追加</button></div>
+    ${arch.length?`<div class="archived" style="margin-top:18px">しまった案件：${arch.map(p=>`<button class="chip" style="--c:var(--c-${p.color})" data-act="unarchive" data-id="${p.id}"><span class="dot"></span>${esc(p.name)}を戻す</button>`).join("")}</div>`:""}`;
+}
+function renderReview(){
+  const st=todos.filter(isStale).sort((a,b)=>Date.parse(a.touched_at)-Date.parse(b.touched_at));
+  if(!st.length)return `<p class="intro">止まっているタスクはありません。14日触っていないタスク（「いつか」は60日）がここに来ます。</p>`;
+  const by={};for(const t of st)(by[t.project]=by[t.project]||[]).push(t);
+  return `<p class="intro">14日以上動いていないタスクです（「いつか」は60日）。1件ずつ決めて、リストを軽くします。</p>`+
+    Object.entries(by).map(([pid,ts])=>{const p=proj(pid);return `<div style="margin-top:16px"><div class="label"><span class="proj"><b>${esc(p.name)}</b></span><span class="cap">${ts.length}件</span></div>
+    <ul class="card list rv">${ts.map(t=>`<li class="row" style="--c:var(--c-${p.color})">
+      <button class="body" data-act="edit" data-id="${t.id}"><span class="ttl">${esc(t.title)}</span><span class="meta"><span>${{next:"次の一手",backlog:"控え",someday:"いつか"}[t.status]}</span><span>${Math.floor(ageDays(t))}日止まっている</span>${dueMeta(t)}</span></button>
+      <span class="btns"><button class="sbtn pri" data-act="keep" data-id="${t.id}">やる</button>${t.status!=="someday"?`<button class="sbtn" data-act="someday" data-id="${t.id}">いつか</button>`:""}<button class="sbtn dng" data-act="drop" data-id="${t.id}">捨てる</button></span>
+    </li>`).join("")}</ul></div>`}).join("");
+}
+function renderDone(){
+  const ds=todos.filter(t=>t.status==="done"&&t.done_at).sort((a,b)=>Date.parse(b.done_at)-Date.parse(a.done_at));
+  if(!ds.length)return `<p class="intro">まだ完了したタスクはありません。直近60日分がここに残ります。</p>`;
+  const by={};for(const t of ds){const k=iso(new Date(t.done_at));(by[k]=by[k]||[]).push(t)}
+  const week=ds.filter(t=>Date.now()-Date.parse(t.done_at)<7*864e5).length;
+  return `<p class="intro">この7日間で <b style="color:var(--ink)">${week}件</b> 終わらせました。</p>`+Object.entries(by).map(([k,ts])=>{const d=parseDay(k);const rel=k===todayStr()?"今日":daysBetween(k,todayStr())===1?"昨日":"";
+    return `<div class="daygroup"><div class="label"><span><b>${rel||`${d.getMonth()+1}月${d.getDate()}日`}</b>${rel?`　${d.getMonth()+1}/${d.getDate()}（${WD[d.getDay()]}）`:`（${WD[d.getDay()]}）`}</span><span class="cap">${ts.length}件</span></div><ul class="card list">${ts.map(t=>row(t,{showProj:true,mode:"done"})).join("")}</ul></div>`}).join("");
+}
+const openBk=new Set();
+function render(){
+  document.body.dataset.tab=tab;
+  for(const b of document.querySelectorAll("#seg button"))b.setAttribute("aria-selected",b.dataset.tab===tab);
+  const st=todos.filter(isStale).length;
+  $("reviewBadge").hidden=!st;$("reviewBadge").textContent=st;
+  renderToday();
+  const mainTab=tab==="today"?"projects":tab;
+  $("mainTitle").textContent={projects:"案件",review:"棚卸し",done:"完了"}[mainTab];
+  // keep focus in an inline add field across re-render
+  const f=document.activeElement?.closest?.(".inadd")?.dataset.id;
+  $("view").innerHTML=mainTab==="projects"?renderProjects():mainTab==="review"?renderReview():renderDone();
+  if(f){const inp=document.querySelector(`.inadd[data-id="${f}"] input`);inp&&inp.focus()}
+}
+
+// ---- events
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-act]");if(!b||b.tagName==="FORM")return;
+  const id=b.dataset.id,act=b.dataset.act;
+  if(act==="complete")complete(id);
+  else if(act==="reopen")reopen(id);
+  else if(act==="today")toggleToday(id);
+  else if(act==="promote")promote(id);
+  else if(act==="edit")openTask(id);
+  else if(act==="keep")keep(id);
+  else if(act==="someday")setStatus(id,"someday","「いつか」に移しました");
+  else if(act==="drop")setStatus(id,"dropped","捨てました");
+  else if(act==="unsomeday"){const t=todos.find(x=>x.id===id);if(t){snapshot([id]);t.status="backlog";put(t);promoteFromBacklog(t.project);commit("控えに戻しました",{undo:true})}}
+  else if(act==="carrytoday"){const t=todos.find(x=>x.id===id);if(!t)return;if(todayCount()>=TODAY_MAX){toast("今日は5件まで。どれかを外してから入れてください");return}t.today=todayStr();put(t);commit()}
+  else if(act==="carryoff"){const t=todos.find(x=>x.id===id);if(t){t.today=null;put(t);commit("今日やるから外しました（案件には残っています）")}}
+  else if(act==="addproj"){addProject=id;localStorage.setItem("todo_addproj",id);renderToday()}
+  else if(act==="addtoday"){addToday=!addToday;renderToday()}
+  else if(act==="editproj")openProject(id);
+  else if(act==="newproj")openProject(null);
+  else if(act==="unarchive"){const p=projects.find(x=>x.id===id);if(p){p.archived=false;putProject(p);commit(`${p.name}を戻しました`)}}
+});
+document.addEventListener("toggle",e=>{const d=e.target;if(d.matches?.("details.bk")){d.open?openBk.add(d.dataset.pid):openBk.delete(d.dataset.pid)}},true);
+document.addEventListener("submit",e=>{
+  const f=e.target;
+  if(f.matches(".inadd")){e.preventDefault();const inp=f.querySelector("input");if(addTask(inp.value,f.dataset.id,false)!==false)inp.value="";
+    const again=document.querySelector(`.inadd[data-id="${f.dataset.id}"] input`);again&&again.focus()}
+});
+$("addForm").addEventListener("submit",e=>{e.preventDefault();const v=$("addInput").value;if(addTask(v,addProject,addToday)){$("addInput").value=""}});
+$("staleBanner").onclick=()=>{tab="review";render();scrollTo({top:0})};
+$("seg").onclick=e=>{const b=e.target.closest("button");if(!b)return;tab=b.dataset.tab;render();$("mainCol").scrollTop=0;scrollTo({top:0})};
+
+// ---- task dialog
+let editing=null,editStatus="next";
+function openTask(id){
+  const t=todos.find(x=>x.id===id);if(!t)return;editing=t;
+  $("tTitle").value=t.title;$("tNote").value=t.note||"";$("tDue").value=t.due||"";$("tToday").checked=isToday(t);
+  $("tProject").innerHTML=projects.filter(p=>!p.archived||p.id===t.project).map(p=>`<option value="${p.id}"${p.id===t.project?" selected":""}>${esc(p.name)}</option>`).join("");
+  editStatus=t.status==="done"?"next":t.status;setDseg();$("tHint").hidden=true;
+  $("tDrop").hidden=t.status==="done";
+  $("taskDlg").showModal();
+}
+function setDseg(){for(const b of $("tStatus").children)b.setAttribute("aria-pressed",b.dataset.v===editStatus)}
+$("tStatus").onclick=e=>{const b=e.target.closest("button");if(b){editStatus=b.dataset.v;setDseg()}};
+$("tCancel").onclick=()=>$("taskDlg").close();
+$("tDrop").onclick=()=>{const id=editing.id;$("taskDlg").close();setStatus(id,"dropped","捨てました")};
+$("taskForm").addEventListener("submit",e=>{
+  e.preventDefault();
+  const t=editing,title=$("tTitle").value.trim();if(!title)return;
+  const pid=$("tProject").value,wasDone=t.status==="done";
+  const hint=m=>{$("tHint").textContent=m;$("tHint").hidden=false};
+  if(!wasDone&&editStatus==="next"&&(t.status!=="next"||t.project!==pid)&&ofProject(pid,"next").filter(x=>x.id!==t.id).length>=NEXT_MAX)return hint("この案件の次の一手は3件埋まっています。「控え」を選ぶか、先にどれかを終わらせてください。");
+  const wantToday=$("tToday").checked&&editStatus!=="someday";
+  if(!wasDone&&wantToday&&!isToday(t)&&todayCount()>=TODAY_MAX)return hint("今日は5件まで。どれかを外してから入れてください。");
+  const oldProject=t.project,oldStatus=t.status;
+  t.title=title;t.note=$("tNote").value;t.due=$("tDue").value||null;t.project=pid;
+  if(!wasDone){t.status=editStatus;t.today=wantToday?todayStr():(isToday(t)?null:t.today)}
+  put(t);
+  if(oldStatus==="next"&&(t.status!=="next"||oldProject!==pid))promoteFromBacklog(oldProject);
+  $("taskDlg").close();commit();
+});
+
+// ---- project dialog
+let editingP=null,pColor="blue";
+function openProject(id){
+  editingP=id?projects.find(p=>p.id===id):null;
+  $("pTitle").textContent=editingP?"案件を編集":"案件を追加";
+  $("pName").value=editingP?.name||"";pColor=editingP?.color||COLORS[projects.length%COLORS.length];
+  $("pColors").innerHTML=COLORS.map(c=>`<button type="button" style="--c:var(--c-${c})" data-c="${c}" aria-label="${c}" aria-pressed="${c===pColor}"></button>`).join("");
+  $("pArchive").hidden=!editingP;
+  $("projDlg").showModal();setTimeout(()=>$("pName").focus(),30);
+}
+$("pColors").onclick=e=>{const b=e.target.closest("button");if(!b)return;pColor=b.dataset.c;for(const x of $("pColors").children)x.setAttribute("aria-pressed",x.dataset.c===pColor)};
+$("pCancel").onclick=()=>$("projDlg").close();
+$("pArchive").onclick=()=>{
+  const p=editingP,n=todos.filter(t=>t.project===p.id&&(t.status==="next"||t.status==="backlog")).length;
+  if(n&&!confirm(`「${p.name}」には残っているタスクが${n}件あります。しまうと画面から消えます（データは残り、あとで戻せます）。しまいますか？`))return;
+  p.archived=true;putProject(p);$("projDlg").close();commit(`${p.name}をしまいました`);
+};
+$("projForm").addEventListener("submit",e=>{
+  e.preventDefault();const name=$("pName").value.trim();if(!name)return;
+  if(editingP){editingP.name=name;editingP.color=pColor;putProject(editingP)}
+  else{const s=projects.reduce((m,p)=>Math.max(m,p.sort||0),0)+1;const p={id:"p"+Date.now().toString(36),name,color:pColor,sort:s,archived:false};putProject(p);addProject=p.id}
+  $("projDlg").close();commit();
+});
+
+// ---- toast
+let toastTimer=0;
+function toast(msg,withUndo=false){
+  $("toastMsg").textContent=msg;$("toastUndo").hidden=!withUndo;$("toast").classList.add("show");
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>$("toast").classList.remove("show"),withUndo?6000:3500);
+}
+$("toastUndo").onclick=()=>{$("toast").classList.remove("show");undo()};
+
+// ---- sync（Supabase の関数 todo。合言葉は習慣ログと共通で、この端末の localStorage にだけ保存）
+const SUPA="https://lgjguacnsditdemcnvqy.supabase.co/functions/v1/todo";
+const API=(location.hostname==="localhost"&&new URLSearchParams(location.search).get("api"))||SUPA;
+let KEY="";try{KEY=localStorage.getItem("habit_key")||""}catch(e){}
+function setSync(msg,ok){$("sync").textContent=msg;$("sync").className="sync"+(ok?"":" bad")}
+async function api(action,{method="GET",body}={}){
+  const r=await fetch(`${API}?action=${action}`,{method,headers:{"x-habit-key":KEY,...(body?{"Content-Type":"application/json"}:{})},body:body?JSON.stringify(body):undefined});
+  if(r.status===401){showLock("合言葉が違います。もう一度入力してください。");throw new Error("unauthorized")}
+  if(!r.ok)throw new Error(`HTTP ${r.status}`);
+  return r.json();
+}
+let flushing=false;
+async function flush(){
+  if(!KEY||flushing)return;flushing=true;
+  try{
+    for(const [id,p] of Object.entries(dirty.projects)){
+      const sent=JSON.stringify(p);await api("project",{method:"POST",body:{project:p}});
+      if(JSON.stringify(dirty.projects[id])===sent)delete dirty.projects[id];
+    }
+    let batch=Object.values(dirty.tasks).slice(0,50);
+    while(batch.length){
+      const sent=batch.map(t=>JSON.stringify(t));
+      await api("task",{method:"POST",body:{tasks:batch}});
+      batch.forEach((t,i)=>{if(JSON.stringify(dirty.tasks[t.id])===sent[i])delete dirty.tasks[t.id]});
+      persist();
+      const rest=Object.values(dirty.tasks).filter(t=>!batch.some(b=>b.id===t.id));
+      batch=rest.slice(0,50);
+    }
+    persist();setSync("同期済み",true);
+  }catch(e){if(e.message!=="unauthorized")setSync("未送信の変更があります（通信が戻ると送ります）",false)}
+  finally{flushing=false}
+}
+async function load(){
+  if(!KEY)return;
+  try{
+    await flush();
+    const d=await api("list");
+    projects=d.projects||[];
+    const byId=new Map((d.todos||[]).map(t=>[t.id,t]));
+    for(const t of Object.values(dirty.tasks))byId.set(t.id,t);
+    for(const p of Object.values(dirty.projects)){const i=projects.findIndex(x=>x.id===p.id);if(i<0)projects.push(p);else projects[i]=p}
+    todos=[...byId.values()];persist();
+    if(!Object.keys(dirty.tasks).length)setSync("同期済み",true);
+    if(!document.querySelector("dialog[open]"))render();
+  }catch(e){if(e.message!=="unauthorized")setSync("同期できませんでした。端末に残っている内容を表示しています",false)}
+}
+function showLock(msg){$("lock").hidden=false;$("lockMsg").textContent=msg||"";$("lockMsg").hidden=!msg;setTimeout(()=>$("keyInput").focus(),50)}
+$("lockForm").addEventListener("submit",e=>{
+  e.preventDefault();const v=$("keyInput").value.trim();if(!v)return;
+  KEY=v;try{localStorage.setItem("habit_key",v)}catch(err){}
+  $("keyInput").value="";$("lock").hidden=true;load();
+});
+$("forget").onclick=()=>{try{localStorage.removeItem("habit_key")}catch(e){}KEY="";showLock("この端末から合言葉を消しました。習慣ログでも入力し直しになります。")};
+
+render();
+if(KEY)load();else showLock();
+setInterval(()=>{if(KEY&&!document.hidden&&!document.querySelector("dialog[open]"))load()},60000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&KEY)load()});
+let lastDay=todayStr();setInterval(()=>{if(todayStr()!==lastDay){lastDay=todayStr();render()}},60000);
+</script>
+</body>
+</html>
