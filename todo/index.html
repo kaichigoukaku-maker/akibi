@@ -173,7 +173,7 @@ dialog::backdrop{background:rgba(0,0,0,.35)}
 @media (pointer:coarse){.icon.chat,.links a.chatlink{display:none}}
 
 /* toast */
-.toast{position:fixed;left:50%;bottom:calc(76px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);opacity:0;pointer-events:none;background:#1c1c1e;color:#fff;border-radius:12px;padding:10px 14px;font-size:14px;display:flex;gap:14px;align-items:center;transition:.25s;z-index:50;max-width:calc(100vw - 32px)}
+.toast{position:fixed;left:50%;bottom:calc(76px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);opacity:0;pointer-events:none;background:#1c1c1e;color:#fff;border-radius:12px;padding:10px 14px;font-size:14px;display:flex;gap:14px;align-items:center;transition:.25s;z-index:50;width:max-content;max-width:calc(100vw - 32px)}
 @media (prefers-color-scheme:dark){.toast{background:#3a3a3c}}
 @media (min-width:920px){.toast{bottom:28px}}
 .toast.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
@@ -234,6 +234,54 @@ details.older summary::-webkit-details-marker{display:none}
 .narow{display:grid;grid-template-columns:84px minmax(0,1fr) 32px;gap:6px;align-items:center}
 .narow input{border:none;background:var(--fill);border-radius:10px;padding:9px 10px;font-size:16px;min-width:0;color:var(--ink)}
 .field textarea.sm{min-height:64px}
+/* ---- タブバー（スマホ）：アイコン付き4タブ＋中央の「＋」 */
+.seg i{display:none}
+.seg .fab{display:none}
+.prog{display:flex;align-items:center;gap:14px;padding:14px 16px;border:none;width:100%;text-align:left}
+.ring{flex:none;width:56px;height:56px;position:relative}
+.ring svg{width:56px;height:56px;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:6}
+.ring .bg{stroke:var(--fill)}
+.ring .fg{stroke:var(--c-orange);stroke-linecap:round;transition:stroke-dashoffset .6s cubic-bezier(.2,.8,.2,1)}
+.ring.all .fg{stroke:var(--good)}
+.ring b{position:absolute;inset:0;display:grid;place-items:center;font-size:14px;font-weight:800;font-family:var(--round);font-variant-numeric:tabular-nums}
+.prog .pt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.prog .pt strong{font-size:16px;font-weight:700}
+.prog .pt span{font-size:13px;color:var(--muted)}
+.prog .wk{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:0;padding-left:12px;border-left:1px solid var(--sep)}
+.prog .wk b{font-size:22px;font-weight:800;font-family:var(--round);color:var(--good);line-height:1.1}
+.prog .wk span{font-size:11px;color:var(--muted);white-space:nowrap}
+dialog.sheet .sheetopts{display:grid;grid-template-columns:1fr;gap:10px}
+.bigopt{border:none;background:var(--fill);border-radius:14px;padding:14px;display:flex;align-items:center;gap:12px;font-weight:700;font-size:15px;text-align:left}
+.bigopt .ic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--c-indigo);color:#fff;flex:none}
+.bigopt .ic svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.bigopt small{display:block;font-weight:400;font-size:12px;color:var(--muted)}
+.burst{position:fixed;width:8px;height:8px;border-radius:2px;pointer-events:none;z-index:60}
+@media (max-width:919px){
+  .seg .no-narrow{display:none}
+  #addForm{display:none}
+  .seg{left:0;right:0;transform:none;bottom:0;border-radius:0;display:flex;justify-content:space-around;align-items:flex-end;gap:0;
+    padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px));background:color-mix(in srgb,var(--card) 82%,transparent);
+    -webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);box-shadow:0 -1px 0 var(--sep)}
+  .seg button{flex:1;flex-direction:column;gap:3px;padding:2px 0;font-size:10.5px;font-weight:600;color:var(--muted);background:none;position:relative;border-radius:12px;-webkit-tap-highlight-color:transparent}
+  .seg button[aria-selected="true"]{background:none;box-shadow:none;color:var(--tint)}
+  .seg i{display:grid;font-style:normal;place-items:center;width:52px;height:30px;border-radius:15px;transition:background .25s,transform .25s}
+  .seg i svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .seg button[aria-selected="true"] i{background:color-mix(in srgb,var(--tint) 16%,transparent);animation:pop .35s cubic-bezier(.3,1.6,.5,1)}
+  .seg button:active i{transform:scale(.9)}
+  .seg .fab{display:grid;flex:none;width:58px;height:58px;border-radius:50%;padding:0;place-items:center;margin:-26px 4px 2px;
+    background:var(--tint);color:#fff;box-shadow:0 8px 20px color-mix(in srgb,var(--tint) 45%,transparent),0 0 0 5px var(--bg);transition:transform .2s}
+  .seg .fab:active{transform:scale(.92) rotate(90deg)}
+  .seg .fab svg{width:28px;height:28px;stroke:#fff;stroke-width:2.6;fill:none;stroke-linecap:round}
+  .seg .badge{position:absolute;top:-2px;left:calc(50% + 8px)}
+  .toast{bottom:calc(92px + env(safe-area-inset-bottom,0px))}
+  .shell{padding-bottom:calc(110px + env(safe-area-inset-bottom,0px))}
+  dialog.sheet{margin:auto 0 0;width:100%;max-width:100%;border-radius:22px 22px 0 0;padding-bottom:env(safe-area-inset-bottom,0px)}
+  dialog.sheet[open]{animation:sheetup .32s cubic-bezier(.2,.9,.3,1)}
+}
+@keyframes pop{0%{transform:scale(.6)}100%{transform:scale(1)}}
+@keyframes sheetup{from{transform:translateY(100%)}to{transform:none}}
+@media (prefers-reduced-motion:reduce){.seg i,dialog.sheet[open],.ring .fg{animation:none!important;transition:none!important}}
 .foot{font-size:12px;color:var(--muted);padding:0 4px;display:flex;gap:12px;flex-wrap:wrap}
 .foot button{border:none;background:none;color:var(--tint);padding:0;font-size:12px}
 </style>
@@ -256,6 +304,7 @@ details.older summary::-webkit-details-marker{display:none}
       <div><div class="date" id="dateLine"></div><h1>今日</h1></div>
       <div class="sync" id="sync"></div>
     </div>
+    <button type="button" class="card prog" id="prog" data-act="gotodone"></button>
     <form class="card add" id="addForm" autocomplete="off">
       <div class="addrow">
         <label for="addInput" class="sr">やることを追加</label>
@@ -291,12 +340,24 @@ details.older summary::-webkit-details-marker{display:none}
 </div>
 
 <nav class="seg" id="seg" role="tablist" aria-label="表示">
-  <button role="tab" data-tab="today" class="only-narrow">今日</button>
-  <button role="tab" data-tab="projects">案件</button>
-  <button role="tab" data-tab="review">棚卸し<span class="badge" id="reviewBadge" hidden></span></button>
-  <button role="tab" data-tab="done">完了</button>
-  <button role="tab" data-tab="meetings" class="no-wide">MTG</button>
+  <button role="tab" data-tab="today" class="only-narrow"><i aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></i><span>今日</span></button>
+  <button role="tab" data-tab="projects"><i aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg></i><span>案件</span></button>
+  <button type="button" class="fab" id="fab" aria-label="追加する"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+  <button role="tab" data-tab="meetings" class="no-wide"><i aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5h11a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H9l-4 3v-3H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/><path d="M17 9h3a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-1v2.5L16 18h-3"/></svg></i><span>MTG</span></button>
+  <button role="tab" data-tab="review"><i aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 13l3-8h12l3 8v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M3 13h5l1 2h6l1-2h5"/></svg></i><span>棚卸し</span><span class="badge" id="reviewBadge" hidden></span></button>
+  <button role="tab" data-tab="done" class="no-narrow"><span>完了</span></button>
 </nav>
+
+<dialog id="addSheet" class="sheet">
+  <form class="dlg" id="sheetForm" autocomplete="off">
+    <h2>追加する</h2>
+    <div class="addrow"><label for="sheetInput" class="sr">やることを追加</label><input id="sheetInput" placeholder="やることを追加" enterkeyhint="done"><button type="submit">追加</button></div>
+    <div class="chips" id="sheetChips"></div>
+    <div class="sheetopts">
+      <button type="button" class="bigopt" id="sheetMtg"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 5h11a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H9l-4 3v-3H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/></svg></span><span>ミーティングを記録<small>テーマ・決まったこと・NA</small></span></button>
+    </div>
+  </form>
+</dialog>
 
 <dialog id="taskDlg">
   <form class="dlg" id="taskForm" method="dialog">
@@ -439,14 +500,33 @@ function promoteFromBacklog(pid){
   const b=ofProject(pid,"backlog")[0];if(!b)return null;
   b.status="next";b.sort=maxSort()+1;put(b);return b;
 }
+// 完了のお祝い：チェックした場所から紙吹雪。今日やるが全部終わったら大きめに
+function burst(x,y,color,n=14,spread=70){
+  if(matchMedia("(prefers-reduced-motion:reduce)").matches)return;
+  const cols=[color,"var(--c-orange)","var(--c-yellow)","var(--c-pink)","var(--c-teal)"];
+  for(let i=0;i<n;i++){
+    const e=document.createElement("span");e.className="burst";
+    e.style.left=x+"px";e.style.top=y+"px";e.style.background=cols[i%cols.length];
+    document.body.appendChild(e);
+    const a=Math.random()*Math.PI*2,d=spread*(.5+Math.random()*.7);
+    e.animate([{transform:"translate(-50%,-50%) scale(1)",opacity:1},{transform:`translate(calc(-50% + ${Math.cos(a)*d}px),calc(-50% + ${Math.sin(a)*d+30}px)) rotate(${Math.random()*540}deg) scale(.6)`,opacity:0}],
+      {duration:700+Math.random()*300,easing:"cubic-bezier(.2,.8,.3,1)"}).onfinish=()=>e.remove();
+  }
+}
 function complete(id){
   const t=todos.find(x=>x.id===id);if(!t)return;
+  const btn=document.querySelector(`.check[data-id="${id}"]`);
+  if(btn){const r=btn.getBoundingClientRect();burst(r.left+r.width/2,r.top+r.height/2,`var(--c-${proj(t.project).color})`)}
+  navigator.vibrate?.(12);
+  const wasToday=isToday(t);
   const pid=t.project;
   const ids=[id,...ofProject(pid,"backlog").slice(0,1).map(x=>x.id)];
   snapshot(ids);
   t.status="done";t.done_at=new Date().toISOString();put(t);
   const up=promoteFromBacklog(pid);
-  commit(up?`完了。控えから「${up.title}」を次の一手に上げました`:"完了しました",{undo:true});
+  const allDone=wasToday&&!todos.some(isToday);
+  if(allDone)setTimeout(()=>{burst(innerWidth/2,innerHeight*.35,"var(--c-green)",40,160);navigator.vibrate?.([20,40,20])},250);
+  commit(allDone?"今日やる、全部終わりました！":up?`完了。控えから「${up.title}」を次の一手に上げました`:"完了しました",{undo:true});
 }
 function reopen(id){
   const t=todos.find(x=>x.id===id);if(!t)return;
@@ -517,6 +597,7 @@ function renderToday(){
   if(!aps.some(p=>p.id===addProject))addProject=aps[0]?.id||"";
   $("addChips").innerHTML=aps.map(p=>`<button type="button" class="chip" style="--c:var(--c-${p.color})" data-act="addproj" data-id="${p.id}" aria-pressed="${p.id===addProject}"><span class="dot"></span>${esc(p.name)}</button>`).join("")
     +`<button type="button" class="chip sun" data-act="addtoday" aria-pressed="${addToday}">☀ 今日やる</button>`;
+  $("sheetChips").innerHTML=$("addChips").innerHTML;
   // stale banner
   const st=todos.filter(isStale).length;
   $("staleBanner").hidden=!st;
@@ -533,7 +614,14 @@ function renderToday(){
   const cnt=list.length;
   $("todayCap").textContent=`${cnt}/${TODAY_MAX}`;$("todayCap").className="cap"+(cnt>=TODAY_MAX?" full":"");
   $("todayList").innerHTML=list.length||doneToday.length?list.map(t=>row(t,{showProj:true})).join("")+doneToday.map(t=>row(t,{showProj:true,mode:"done"})).join("")
-    :`<li class="empty">まだありません。案件の ☀ を押すか、上で「☀ 今日やる」を選んで追加します。</li>`;
+    :`<li class="empty">まだありません。案件の ☀ を押すか、追加のときに「☀ 今日やる」を選びます。</li>`;
+  // progress（今日やるの進み具合と、今週終わらせた数）
+  const all=cnt+doneToday.length,dn=doneToday.length,C=2*Math.PI*24;
+  const week=todos.filter(t=>t.status==="done"&&t.done_at&&Date.now()-Date.parse(t.done_at)<7*864e5).length;
+  const msg=!all?["今日やるを選ぼう","☀ を押すとここに入ります"]:dn>=all?["今日の分、全部終わり！","おつかれさまでした"]:[`あと${all-dn}件`,dn?`${dn}件終わらせました`:"まず1件目から"];
+  $("prog").innerHTML=`<span class="ring${all&&dn>=all?" all":""}"><svg viewBox="0 0 56 56"><circle class="bg" cx="28" cy="28" r="24"/><circle class="fg" cx="28" cy="28" r="24" stroke-dasharray="${C}" stroke-dashoffset="${all?C*(1-dn/all):C}"/></svg><b>${dn}/${all}</b></span>
+    <span class="pt"><strong>${msg[0]}</strong><span>${msg[1]}</span></span>
+    <span class="wk"><b>${week}</b><span>今週の完了 ›</span></span>`;
   // due soon (not in today)
   const due=todos.filter(t=>(t.status==="next"||t.status==="backlog")&&t.due&&daysBetween(todayStr(),t.due)<=3&&!isToday(t)).sort((a,b)=>a.due<b.due?-1:1);
   $("dueBox").innerHTML=due.length?`<div class="label"><span><b>期限が近い</b></span><span class="cap">3日以内</span></div><ul class="card list">${due.map(t=>row(t,{showProj:true})).join("")}</ul>`:"";
@@ -706,6 +794,7 @@ document.addEventListener("click",e=>{
   else if(act==="editproj")openProject(id);
   else if(act==="newproj")openProject(null);
   else if(act==="newmtg")openMeeting(null);
+  else if(act==="gotodone"){tab="done";render();$("mainCol").scrollTop=0;scrollTo({top:0})}
   else if(act==="editmtg")openMeeting(id);
   else if(act==="mtgtoggle"){openM.has(id)?openM.delete(id):openM.add(id);render()}
   else if(act==="natoggle")naToggle(id,b.dataset.na);
@@ -720,7 +809,11 @@ document.addEventListener("submit",e=>{
 });
 $("addForm").addEventListener("submit",e=>{e.preventDefault();const v=$("addInput").value;if(addTask(v,addProject,addToday)){$("addInput").value=""}});
 $("staleBanner").onclick=()=>{tab="review";render();scrollTo({top:0})};
-$("seg").onclick=e=>{const b=e.target.closest("button");if(!b)return;tab=b.dataset.tab;render();$("mainCol").scrollTop=0;scrollTo({top:0})};
+$("fab").onclick=()=>{$("sheetInput").value="";renderToday();$("addSheet").showModal();setTimeout(()=>$("sheetInput").focus(),60)};
+$("addSheet").addEventListener("click",e=>{if(e.target===$("addSheet"))$("addSheet").close()});
+$("sheetForm").addEventListener("submit",e=>{e.preventDefault();if(addTask($("sheetInput").value,addProject,addToday)){$("sheetInput").value="";$("addSheet").close()}});
+$("sheetMtg").onclick=()=>{$("addSheet").close();openMeeting(null)};
+$("seg").onclick=e=>{const b=e.target.closest("button[data-tab]");if(!b)return;tab=b.dataset.tab;render();$("mainCol").scrollTop=0;scrollTo({top:0})};
 
 // ---- task dialog
 let editing=null,editStatus="next";
