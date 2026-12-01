@@ -187,6 +187,53 @@ dialog::backdrop{background:rgba(0,0,0,.35)}
 .lockcard input{border:none;background:var(--fill);border-radius:10px;padding:12px;font-size:16px}
 .lockcard button{border:none;background:var(--tint);color:#fff;border-radius:10px;padding:12px;font-weight:600}
 .lockmsg{color:var(--danger)!important}
+/* meetings */
+@media (min-width:1200px){
+  .shell{grid-template-columns:minmax(0,380px) minmax(0,1fr) minmax(0,400px);max-width:1700px}
+  .seg .no-wide{display:none}
+}
+@media (min-width:920px) and (max-width:1199px){
+  #mtgCol{display:none}
+  body[data-tab="meetings"] #mainCol{display:none}
+  body[data-tab="meetings"] #mtgCol{display:flex}
+}
+@media (max-width:919px){
+  body[data-tab="meetings"] #mainCol{display:none}
+  body[data-tab="meetings"] #mtgCol{display:flex}
+}
+.mtop button{border:none;background:var(--tint);color:#fff;border-radius:10px;padding:7px 14px;font-weight:600;font-size:14px}
+.mtg{overflow:hidden}
+.mhead{display:flex;align-items:center;gap:10px;padding:12px 14px;width:100%;border:none;background:none;text-align:left}
+.mhead .mday{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums;flex:none;min-width:58px}
+.mhead .mname{font-weight:700;font-size:15px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mhead .mcount{font-size:12px;color:var(--muted);flex:none}
+.mhead .pdot{width:9px;height:9px;border-radius:50%;background:var(--c);flex:none}
+.mbody{padding:0 16px 14px;display:flex;flex-direction:column;gap:12px;font-size:14px;border-top:1px solid var(--sep);padding-top:12px}
+.mppl{font-size:12px;color:var(--muted)}
+.msec h4{margin:0 0 3px;font-size:12px;font-weight:600;color:var(--muted)}
+.msec.ok h4{color:var(--good)}
+.msec.wait h4{color:var(--warn-ink)}
+.msec ul{margin:0;padding-left:1.15em}
+.msec li{overflow-wrap:anywhere}
+.msec .theme{font-weight:600}
+.na{display:flex;align-items:center;gap:8px;padding:3px 0}
+.na .ck{flex:none;width:20px;height:20px;border-radius:50%;border:2px solid var(--muted);background:transparent;padding:0;display:grid;place-items:center}
+.na .ck svg{width:11px;height:11px;stroke:#fff;stroke-width:3;fill:none;opacity:0}
+.na.done .ck{background:var(--good);border-color:var(--good)}
+.na.done .ck svg{opacity:1}
+.na .who{font-size:12px;background:var(--fill);border-radius:6px;padding:1px 7px;flex:none}
+.na.mine .who{background:color-mix(in srgb,var(--tint) 14%,transparent);color:var(--tint);font-weight:600}
+.na .t{flex:1;min-width:0;overflow-wrap:anywhere}
+.na.done .t{color:var(--muted);text-decoration:line-through}
+.na .sent{font-size:12px;color:var(--muted);flex:none}
+.mfoot{display:flex;justify-content:flex-end}
+details.older{margin-top:4px}
+details.older summary{list-style:none;cursor:pointer;font-size:13px;color:var(--muted);padding:6px 4px}
+details.older summary::-webkit-details-marker{display:none}
+.mlist{display:flex;flex-direction:column;gap:10px}
+.narow{display:grid;grid-template-columns:84px minmax(0,1fr) 32px;gap:6px;align-items:center}
+.narow input{border:none;background:var(--fill);border-radius:10px;padding:9px 10px;font-size:16px;min-width:0;color:var(--ink)}
+.field textarea.sm{min-height:64px}
 .foot{font-size:12px;color:var(--muted);padding:0 4px;display:flex;gap:12px;flex-wrap:wrap}
 .foot button{border:none;background:none;color:var(--tint);padding:0;font-size:12px}
 </style>
@@ -233,6 +280,14 @@ dialog::backdrop{background:rgba(0,0,0,.35)}
     </div>
     <div id="view"></div>
   </section>
+
+  <section class="col" id="mtgCol" aria-label="ミーティング">
+    <div class="top mtop">
+      <h2>ミーティング</h2>
+      <button type="button" data-act="newmtg">＋ 追加</button>
+    </div>
+    <div id="mtgView"></div>
+  </section>
 </div>
 
 <nav class="seg" id="seg" role="tablist" aria-label="表示">
@@ -240,6 +295,7 @@ dialog::backdrop{background:rgba(0,0,0,.35)}
   <button role="tab" data-tab="projects">案件</button>
   <button role="tab" data-tab="review">棚卸し<span class="badge" id="reviewBadge" hidden></span></button>
   <button role="tab" data-tab="done">完了</button>
+  <button role="tab" data-tab="meetings" class="no-wide">MTG</button>
 </nav>
 
 <dialog id="taskDlg">
@@ -280,6 +336,30 @@ dialog::backdrop{background:rgba(0,0,0,.35)}
   </form>
 </dialog>
 
+<dialog id="mtgDlg">
+  <form class="dlg" id="mtgForm" method="dialog">
+    <h2 id="mDlgTitle">ミーティング</h2>
+    <div class="two">
+      <label class="field">日付<input id="mDay" type="date" required></label>
+      <label class="field">案件<select id="mProject"></select></label>
+    </div>
+    <label class="field">名前<input id="mTitle" required maxlength="200" placeholder="CTM定例"></label>
+    <label class="field">参加者<input id="mPeople" maxlength="300" placeholder="代表・迦一"></label>
+    <label class="field">テーマ<input id="mTheme" maxlength="300"></label>
+    <label class="field" style="color:var(--good)">決まったこと（1行1件）<textarea id="mDecided" class="sm" maxlength="10000"></textarea></label>
+    <label class="field">話したこと（1行1件）<textarea id="mDiscussed" class="sm" maxlength="10000"></textarea></label>
+    <label class="field" style="color:var(--warn-ink)">未決・持ち越し（1行1件）<textarea id="mPending" class="sm" maxlength="10000"></textarea></label>
+    <div class="field">NA（担当・内容）
+      <div id="mNas" style="display:flex;flex-direction:column;gap:6px"></div>
+      <button type="button" class="sbtn" id="mAddNa" style="align-self:flex-start">＋ NAを追加</button>
+    </div>
+    <div class="dfoot">
+      <button type="button" class="btn dng" id="mDelete">削除</button>
+      <div class="r"><button type="button" class="btn" id="mCancel">閉じる</button><button type="submit" class="btn pri">保存</button></div>
+    </div>
+  </form>
+</dialog>
+
 <div class="toast" id="toast" role="status"><span id="toastMsg"></span><button id="toastUndo" hidden>取り消す</button></div>
 
 <script>
@@ -305,13 +385,14 @@ const ICON={
 };
 
 // ---- state
-let projects=[], todos=[];
+let projects=[], todos=[], meetings=[];
 let tab=matchMedia("(min-width:920px)").matches?"projects":"today";
 let addProject=localStorage.getItem("todo_addproj")||"", addToday=false;
-let dirty={tasks:{},projects:{}};
-try{const c=JSON.parse(localStorage.getItem("todo_cache")||"{}");projects=c.projects||[];todos=c.todos||[]}catch(e){}
+let dirty={tasks:{},projects:{},meetings:{}};
+try{const c=JSON.parse(localStorage.getItem("todo_cache")||"{}");projects=c.projects||[];todos=c.todos||[];meetings=c.meetings||[]}catch(e){}
 try{dirty=JSON.parse(localStorage.getItem("todo_dirty")||"")||dirty}catch(e){}
-const persist=()=>{try{localStorage.setItem("todo_cache",JSON.stringify({projects,todos}));localStorage.setItem("todo_dirty",JSON.stringify(dirty))}catch(e){}};
+dirty.meetings=dirty.meetings||{};
+const persist=()=>{try{localStorage.setItem("todo_cache",JSON.stringify({projects,todos,meetings}));localStorage.setItem("todo_dirty",JSON.stringify(dirty))}catch(e){}};
 
 const proj=id=>projects.find(p=>p.id===id)||{id,name:"（不明な案件）",color:"gray"};
 const activeProjects=()=>projects.filter(p=>!p.archived).sort((a,b)=>a.sort-b.sort);
@@ -492,6 +573,103 @@ function renderDone(){
   return `<p class="intro">この7日間で <b style="color:var(--ink)">${week}件</b> 終わらせました。</p>`+Object.entries(by).map(([k,ts])=>{const d=parseDay(k);const rel=k===todayStr()?"今日":daysBetween(k,todayStr())===1?"昨日":"";
     return `<div class="daygroup"><div class="label"><span><b>${rel||`${d.getMonth()+1}月${d.getDate()}日`}</b>${rel?`　${d.getMonth()+1}/${d.getDate()}（${WD[d.getDay()]}）`:`（${WD[d.getDay()]}）`}</span><span class="cap">${ts.length}件</span></div><ul class="card list">${ts.map(t=>row(t,{showProj:true,mode:"done"})).join("")}</ul></div>`}).join("");
 }
+// ---- meetings（直近14日は並べて出し、それ以前は畳む。一番新しいものだけ開いておく）
+const MTG_RECENT_DAYS=14, ME=["","自分","迦一","迦一さん","嶋崎"];
+const lines=s=>String(s||"").split("\n").map(x=>x.replace(/^\s*[・\-*]\s*/,"").trim()).filter(Boolean);
+const isMine=n=>ME.includes((n.who||"").trim());
+const naTask=n=>n.task?todos.find(t=>t.id===n.task):null;
+const naDone=n=>!!n.done||naTask(n)?.status==="done";
+const sortedMeetings=()=>meetings.filter(m=>!m.deleted).sort((a,b)=>a.day<b.day?1:a.day>b.day?-1:(b.created_at||"").localeCompare(a.created_at||""));
+const openM=new Set();let openMInit=false;
+function putMeeting(m){
+  m.updated_at=new Date().toISOString();
+  const i=meetings.findIndex(x=>x.id===m.id);
+  if(i<0)meetings.push(m);else meetings[i]=m;
+  dirty.meetings[m.id]=JSON.parse(JSON.stringify(m));persist();
+}
+function mtgCard(m){
+  const p=m.project?proj(m.project):null,c=p?`var(--c-${p.color})`:"var(--c-gray)";
+  const dec=lines(m.decided),dis=lines(m.discussed),pen=lines(m.pending),nas=m.nas||[];
+  const isOpen=openM.has(m.id);
+  const count=[dec.length?`決定${dec.length}`:"",nas.length?`NA ${nas.filter(n=>!naDone(n)).length}/${nas.length}`:"",pen.length?`未決${pen.length}`:""].filter(Boolean).join("・");
+  const sec=(cls,h,arr)=>arr.length?`<div class="msec ${cls}"><h4>${h}</h4><ul>${arr.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>`:"";
+  const naHtml=nas.length?`<div class="msec"><h4>NA</h4>${nas.map(n=>{const d=naDone(n),t=naTask(n);
+    return `<div class="na${d?" done":""}${isMine(n)?" mine":""}"><button class="ck" data-act="natoggle" data-id="${m.id}" data-na="${esc(n.id)}" aria-label="${d?"未完了に戻す":"完了にする"}：${esc(n.text)}">${ICON.check}</button>
+      <span class="who">${esc(n.who||"自分")}</span><span class="t">${esc(n.text)}</span>
+      ${t?`<span class="sent">TODO済</span>`:d||!isMine(n)?"":`<button class="sbtn pri" data-act="natodo" data-id="${m.id}" data-na="${esc(n.id)}">＋TODO</button>`}</div>`}).join("")}</div>`:"";
+  const d=parseDay(m.day);
+  return `<article class="card mtg" style="--c:${c}">
+    <button class="mhead" data-act="mtgtoggle" data-id="${m.id}" aria-expanded="${isOpen}"><span class="mday">${d.getMonth()+1}/${d.getDate()}（${WD[d.getDay()]}）</span><span class="pdot"></span><span class="mname">${esc(m.title)}</span><span class="mcount">${count}</span></button>
+    ${isOpen?`<div class="mbody">
+      ${p||m.people?`<div class="mppl">${[p?esc(p.name):"",m.people?esc(m.people):""].filter(Boolean).join("　")}</div>`:""}
+      ${m.theme?`<div class="msec"><h4>テーマ</h4><div class="theme">${esc(m.theme)}</div></div>`:""}
+      ${sec("ok","決まったこと",dec)}${sec("","話したこと",dis)}${sec("wait","未決・持ち越し",pen)}${naHtml}
+      <div class="mfoot"><button class="sbtn" data-act="editmtg" data-id="${m.id}">編集</button></div>
+    </div>`:""}
+  </article>`;
+}
+function renderMeetings(){
+  const ms=sortedMeetings();
+  if(!openMInit&&ms.length){openM.add(ms[0].id);openMInit=true}
+  if(!ms.length)return `<p class="intro">ミーティングを入れると、テーマ・決まったこと・NAがここにまとまります。「＋ 追加」から入れるか、Claudeに「このMTG入れといて」と頼んでください。</p>`;
+  const cut=iso(new Date(Date.now()-MTG_RECENT_DAYS*864e5));
+  const recent=ms.filter(m=>m.day>=cut),older=ms.filter(m=>m.day<cut);
+  return `<div class="mlist">${recent.map(mtgCard).join("")||`<p class="intro">直近${MTG_RECENT_DAYS}日のミーティングはありません。</p>`}</div>
+    ${older.length?`<details class="older"${openOlder?" open":""}><summary>それ以前 ${older.length}件 ›</summary><div class="mlist">${older.map(mtgCard).join("")}</div></details>`:""}`;
+}
+let openOlder=false;
+document.addEventListener("toggle",e=>{if(e.target.matches?.("details.older"))openOlder=e.target.open},true);
+function naToggle(mid,nid){
+  const m=meetings.find(x=>x.id===mid);const n=m?.nas?.find(x=>x.id===nid);if(!n)return;
+  const t=naTask(n),wasDone=naDone(n);
+  n.done=!wasDone;putMeeting(m);
+  if(t&&!wasDone&&t.status!=="done")complete(t.id);
+  else if(t&&wasDone&&t.status==="done")reopen(t.id);
+  else commit();
+}
+function naToTodo(mid,nid){
+  const m=meetings.find(x=>x.id===mid);const n=m?.nas?.find(x=>x.id===nid);if(!n||n.task)return;
+  let pid=m.project&&projects.some(p=>p.id===m.project&&!p.archived)?m.project:addProject;
+  if(!projects.some(p=>p.id===pid&&!p.archived)){toast("案件を選んでください");return}
+  const nextFull=ofProject(pid,"next").length>=NEXT_MAX,now=new Date().toISOString(),id=uuid();
+  put({id,project:pid,title:n.text,note:`MTG：${md(m.day)} ${m.title}`,status:nextFull?"backlog":"next",today:null,due:null,sort:maxSort()+1,created_at:now,touched_at:now,done_at:null});
+  n.task=id;putMeeting(m);
+  commit(`「${proj(pid).name}」の${nextFull?"控え":"次の一手"}に入れました`);
+}
+
+// ---- meeting dialog
+let editingM=null;
+function naRow(n){
+  return `<div class="narow" data-na="${esc(n.id)}" data-done="${n.done?1:""}" data-task="${esc(n.task||"")}"><input class="nwho" value="${esc(n.who??"自分")}" maxlength="60" aria-label="担当"><input class="ntext" value="${esc(n.text||"")}" maxlength="500" aria-label="NAの内容" placeholder="料金表を共有"><button type="button" class="icon" data-act="narm" aria-label="このNAを消す">✕</button></div>`;
+}
+function openMeeting(id){
+  editingM=id?meetings.find(m=>m.id===id):null;
+  const m=editingM||{day:todayStr(),title:"",project:"",people:"",theme:"",decided:"",discussed:"",pending:"",nas:[]};
+  $("mDlgTitle").textContent=editingM?"ミーティングを編集":"ミーティングを追加";
+  $("mDay").value=m.day;$("mTitle").value=m.title;$("mPeople").value=m.people||"";$("mTheme").value=m.theme||"";
+  $("mDecided").value=m.decided||"";$("mDiscussed").value=m.discussed||"";$("mPending").value=m.pending||"";
+  $("mProject").innerHTML=`<option value="">なし</option>`+projects.filter(p=>!p.archived||p.id===m.project).map(p=>`<option value="${p.id}"${p.id===m.project?" selected":""}>${esc(p.name)}</option>`).join("");
+  $("mNas").innerHTML=(m.nas?.length?m.nas:[{id:uuid(),who:"自分",text:""}]).map(naRow).join("");
+  $("mDelete").hidden=!editingM;
+  $("mtgDlg").showModal();if(!editingM)setTimeout(()=>$("mTitle").focus(),30);
+}
+$("mAddNa").onclick=()=>{$("mNas").insertAdjacentHTML("beforeend",naRow({id:uuid(),who:"自分",text:""}));$("mNas").lastElementChild.querySelector(".ntext").focus()};
+$("mNas").addEventListener("click",e=>{const b=e.target.closest('[data-act="narm"]');if(b){e.stopPropagation();b.closest(".narow").remove()}});
+$("mCancel").onclick=()=>$("mtgDlg").close();
+$("mDelete").onclick=()=>{
+  const m=editingM;if(!m||!confirm(`「${m.title}」を削除しますか？`))return;
+  m.deleted=true;putMeeting(m);meetings=meetings.filter(x=>x.id!==m.id);persist();$("mtgDlg").close();commit("削除しました");
+};
+$("mtgForm").addEventListener("submit",e=>{
+  e.preventDefault();
+  const title=$("mTitle").value.trim();if(!title||!$("mDay").value)return;
+  const nas=[...$("mNas").querySelectorAll(".narow")].map(r=>({id:r.dataset.na,who:r.querySelector(".nwho").value.trim(),text:r.querySelector(".ntext").value.trim(),done:!!r.dataset.done,task:r.dataset.task||null})).filter(n=>n.text);
+  const now=new Date().toISOString();
+  const m=Object.assign(editingM||{id:uuid(),created_at:now,deleted:false},{day:$("mDay").value,title,project:$("mProject").value||null,people:$("mPeople").value.trim(),theme:$("mTheme").value.trim(),
+    decided:$("mDecided").value.trim(),discussed:$("mDiscussed").value.trim(),pending:$("mPending").value.trim(),nas});
+  putMeeting(m);openM.add(m.id);$("mtgDlg").close();commit(editingM?"保存しました":"ミーティングを入れました");
+});
+
 const openBk=new Set();
 function render(){
   document.body.dataset.tab=tab;
@@ -499,7 +677,8 @@ function render(){
   const st=todos.filter(isStale).length;
   $("reviewBadge").hidden=!st;$("reviewBadge").textContent=st;
   renderToday();
-  const mainTab=tab==="today"?"projects":tab;
+  $("mtgView").innerHTML=renderMeetings();
+  const mainTab=tab==="today"||tab==="meetings"?"projects":tab;
   $("mainTitle").textContent={projects:"案件",review:"棚卸し",done:"完了"}[mainTab];
   // keep focus in an inline add field across re-render
   const f=document.activeElement?.closest?.(".inadd")?.dataset.id;
@@ -526,6 +705,11 @@ document.addEventListener("click",e=>{
   else if(act==="addtoday"){addToday=!addToday;renderToday()}
   else if(act==="editproj")openProject(id);
   else if(act==="newproj")openProject(null);
+  else if(act==="newmtg")openMeeting(null);
+  else if(act==="editmtg")openMeeting(id);
+  else if(act==="mtgtoggle"){openM.has(id)?openM.delete(id):openM.add(id);render()}
+  else if(act==="natoggle")naToggle(id,b.dataset.na);
+  else if(act==="natodo")naToTodo(id,b.dataset.na);
   else if(act==="unarchive"){const p=projects.find(x=>x.id===id);if(p){p.archived=false;putProject(p);commit(`${p.name}を戻しました`)}}
 });
 document.addEventListener("toggle",e=>{const d=e.target;if(d.matches?.("details.bk")){d.open?openBk.add(d.dataset.pid):openBk.delete(d.dataset.pid)}},true);
@@ -623,6 +807,10 @@ async function flush(){
       const sent=JSON.stringify(p);await api("project",{method:"POST",body:{project:p}});
       if(JSON.stringify(dirty.projects[id])===sent)delete dirty.projects[id];
     }
+    for(const [id,m] of Object.entries(dirty.meetings)){
+      const sent=JSON.stringify(m);await api("meeting",{method:"POST",body:{meeting:m}});
+      if(JSON.stringify(dirty.meetings[id])===sent)delete dirty.meetings[id];
+    }
     let batch=Object.values(dirty.tasks).slice(0,50);
     while(batch.length){
       const sent=batch.map(t=>JSON.stringify(t));
@@ -645,8 +833,11 @@ async function load(){
     const byId=new Map((d.todos||[]).map(t=>[t.id,t]));
     for(const t of Object.values(dirty.tasks))byId.set(t.id,t);
     for(const p of Object.values(dirty.projects)){const i=projects.findIndex(x=>x.id===p.id);if(i<0)projects.push(p);else projects[i]=p}
-    todos=[...byId.values()];persist();
-    if(!Object.keys(dirty.tasks).length)setSync("同期済み",true);
+    todos=[...byId.values()];
+    const mById=new Map((d.meetings||[]).map(m=>[m.id,m]));
+    for(const m of Object.values(dirty.meetings)){if(m.deleted)mById.delete(m.id);else mById.set(m.id,m)}
+    meetings=[...mById.values()];persist();
+    if(!Object.keys(dirty.tasks).length&&!Object.keys(dirty.meetings).length)setSync("同期済み",true);
     if(!document.querySelector("dialog[open]"))render();
   }catch(e){if(e.message!=="unauthorized")setSync("同期できませんでした。端末に残っている内容を表示しています",false)}
 }
