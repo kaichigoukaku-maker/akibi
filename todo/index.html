@@ -415,7 +415,7 @@ dialog.sheet .sheetopts{display:grid;grid-template-columns:1fr;gap:10px}
       <button type="button" class="sbtn" id="mAddNa" style="align-self:flex-start">＋ NAを追加</button>
     </div>
     <div class="dfoot">
-      <button type="button" class="btn dng" id="mDelete">削除</button>
+      <button type="button" class="btn" id="mDelete">保管箱へ</button>
       <div class="r"><button type="button" class="btn" id="mCancel">閉じる</button><button type="submit" class="btn pri">保存</button></div>
     </div>
   </form>
@@ -667,7 +667,9 @@ const lines=s=>String(s||"").split("\n").map(x=>x.replace(/^\s*[・\-*]\s*/,"").
 const isMine=n=>ME.includes((n.who||"").trim());
 const naTask=n=>n.task?todos.find(t=>t.id===n.task):null;
 const naDone=n=>!!n.done||naTask(n)?.status==="done";
-const sortedMeetings=()=>meetings.filter(m=>!m.deleted).sort((a,b)=>a.day<b.day?1:a.day>b.day?-1:(b.created_at||"").localeCompare(a.created_at||""));
+const byDay=(a,b)=>a.day<b.day?1:a.day>b.day?-1:(b.created_at||"").localeCompare(a.created_at||"");
+const sortedMeetings=()=>meetings.filter(m=>!m.deleted&&!m.archived).sort(byDay);
+const storedMeetings=()=>meetings.filter(m=>!m.deleted&&m.archived).sort(byDay);
 const openM=new Set();let openMInit=false;
 function putMeeting(m){
   m.updated_at=new Date().toISOString();
@@ -692,21 +694,22 @@ function mtgCard(m){
       ${p||m.people?`<div class="mppl">${[p?esc(p.name):"",m.people?esc(m.people):""].filter(Boolean).join("　")}</div>`:""}
       ${m.theme?`<div class="msec"><h4>テーマ</h4><div class="theme">${esc(m.theme)}</div></div>`:""}
       ${sec("ok","決まったこと",dec)}${sec("","話したこと",dis)}${sec("wait","未決・持ち越し",pen)}${naHtml}
-      <div class="mfoot"><button class="sbtn" data-act="editmtg" data-id="${m.id}">編集</button></div>
+      <div class="mfoot">${m.archived?`<button class="sbtn pri" data-act="restoremtg" data-id="${m.id}">戻す</button>`:`<button class="sbtn" data-act="editmtg" data-id="${m.id}">編集</button>`}</div>
     </div>`:""}
   </article>`;
 }
 function renderMeetings(){
-  const ms=sortedMeetings();
+  const ms=sortedMeetings(),st=storedMeetings();
+  const box=st.length?`<details class="older stored"${openStored?" open":""}><summary>🗃 保管箱 ${st.length}件 ›</summary><p class="intro" style="margin:4px 4px 8px">ここに移したものは消えません。「戻す」で一覧に戻ります。</p><div class="mlist">${st.map(mtgCard).join("")}</div></details>`:"";
   if(!openMInit&&ms.length){openM.add(ms[0].id);openMInit=true}
-  if(!ms.length)return `<p class="intro">ミーティングを入れると、テーマ・決まったこと・NAがここにまとまります。「＋ 追加」から入れるか、Claudeに「このMTG入れといて」と頼んでください。</p>`;
+  if(!ms.length)return `<p class="intro">ミーティングを入れると、テーマ・決まったこと・NAがここにまとまります。「＋ 追加」から入れるか、Claudeに「このMTG入れといて」と頼んでください。</p>`+box;
   const cut=iso(new Date(Date.now()-MTG_RECENT_DAYS*864e5));
   const recent=ms.filter(m=>m.day>=cut),older=ms.filter(m=>m.day<cut);
   return `<div class="mlist">${recent.map(mtgCard).join("")||`<p class="intro">直近${MTG_RECENT_DAYS}日のミーティングはありません。</p>`}</div>
-    ${older.length?`<details class="older"${openOlder?" open":""}><summary>それ以前 ${older.length}件 ›</summary><div class="mlist">${older.map(mtgCard).join("")}</div></details>`:""}`;
+    ${older.length?`<details class="older"${openOlder?" open":""}><summary>それ以前 ${older.length}件 ›</summary><div class="mlist">${older.map(mtgCard).join("")}</div></details>`:""}${box}`;
 }
-let openOlder=false;
-document.addEventListener("toggle",e=>{if(e.target.matches?.("details.older"))openOlder=e.target.open},true);
+let openOlder=false,openStored=false;
+document.addEventListener("toggle",e=>{if(e.target.matches?.("details.stored"))openStored=e.target.open;else if(e.target.matches?.("details.older"))openOlder=e.target.open},true);
 function naToggle(mid,nid){
   const m=meetings.find(x=>x.id===mid);const n=m?.nas?.find(x=>x.id===nid);if(!n)return;
   const t=naTask(n),wasDone=naDone(n);
@@ -745,15 +748,15 @@ $("mAddNa").onclick=()=>{$("mNas").insertAdjacentHTML("beforeend",naRow({id:uuid
 $("mNas").addEventListener("click",e=>{const b=e.target.closest('[data-act="narm"]');if(b){e.stopPropagation();b.closest(".narow").remove()}});
 $("mCancel").onclick=()=>$("mtgDlg").close();
 $("mDelete").onclick=()=>{
-  const m=editingM;if(!m||!confirm(`「${m.title}」を削除しますか？`))return;
-  m.deleted=true;putMeeting(m);meetings=meetings.filter(x=>x.id!==m.id);persist();$("mtgDlg").close();commit("削除しました");
+  const m=editingM;if(!m)return;
+  m.archived=true;putMeeting(m);$("mtgDlg").close();commit(`「${m.title}」を保管箱へ移しました`);
 };
 $("mtgForm").addEventListener("submit",e=>{
   e.preventDefault();
   const title=$("mTitle").value.trim();if(!title||!$("mDay").value)return;
   const nas=[...$("mNas").querySelectorAll(".narow")].map(r=>({id:r.dataset.na,who:r.querySelector(".nwho").value.trim(),text:r.querySelector(".ntext").value.trim(),done:!!r.dataset.done,task:r.dataset.task||null})).filter(n=>n.text);
   const now=new Date().toISOString();
-  const m=Object.assign(editingM||{id:uuid(),created_at:now,deleted:false},{day:$("mDay").value,title,project:$("mProject").value||null,people:$("mPeople").value.trim(),theme:$("mTheme").value.trim(),
+  const m=Object.assign(editingM||{id:uuid(),created_at:now,archived:false,deleted:false},{day:$("mDay").value,title,project:$("mProject").value||null,people:$("mPeople").value.trim(),theme:$("mTheme").value.trim(),
     decided:$("mDecided").value.trim(),discussed:$("mDiscussed").value.trim(),pending:$("mPending").value.trim(),nas});
   putMeeting(m);openM.add(m.id);$("mtgDlg").close();commit(editingM?"保存しました":"ミーティングを入れました");
 });
@@ -796,6 +799,7 @@ document.addEventListener("click",e=>{
   else if(act==="newmtg")openMeeting(null);
   else if(act==="gotodone"){tab="done";render();$("mainCol").scrollTop=0;scrollTo({top:0})}
   else if(act==="editmtg")openMeeting(id);
+  else if(act==="restoremtg"){const m=meetings.find(x=>x.id===id);if(m){m.archived=false;putMeeting(m);commit(`「${m.title}」を戻しました`)}}
   else if(act==="mtgtoggle"){openM.has(id)?openM.delete(id):openM.add(id);render()}
   else if(act==="natoggle")naToggle(id,b.dataset.na);
   else if(act==="natodo")naToTodo(id,b.dataset.na);
