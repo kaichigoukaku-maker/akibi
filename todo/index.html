@@ -130,7 +130,8 @@ details.bk.dropin>summary{color:var(--tint)}
 @media (max-width:919px){.seg{background:color-mix(in srgb,var(--fill) 88%,transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}}
 
 /* projects */
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px;align-items:start}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));column-gap:16px;row-gap:0;grid-auto-rows:4px;align-items:start}
+.grid>*{margin-bottom:16px}
 .pcard{overflow:hidden}
 .phead{display:flex;align-items:center;gap:10px;padding:14px 10px 6px 16px}
 .phead .pdot{width:12px;height:12px;border-radius:50%;background:var(--c);flex:none}
@@ -785,7 +786,12 @@ function render(){
   const f=document.activeElement?.closest?.(".inadd")?.dataset.id;
   $("view").innerHTML=mainTab==="projects"?renderProjects():mainTab==="review"?renderReview():renderDone();
   if(f){const inp=document.querySelector(`.inadd[data-id="${f}"] input`);inp&&inp.focus()}
+  masonry();
 }
+// 案件カードを隙間なく積む：各カードの高さに合わせて、4px刻みの行を何行使うかを決める（並び順はそのまま）
+const masonryRO=new ResizeObserver(es=>{for(const e of es)fitCard(e.target)});
+function fitCard(el){el.style.gridRowEnd=`span ${Math.ceil((el.getBoundingClientRect().height+16)/4)}`}
+function masonry(){masonryRO.disconnect();for(const el of document.querySelectorAll(".grid>*")){fitCard(el);masonryRO.observe(el)}}
 
 // ---- events
 document.addEventListener("click",e=>{
