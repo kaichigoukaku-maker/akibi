@@ -99,6 +99,18 @@ h2{font-size:22px;font-weight:700;margin:0;letter-spacing:-.01em}
 .empty{padding:16px;color:var(--muted);font-size:14px}
 .cap{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
 .cap.full{color:var(--warn-ink);font-weight:600}
+/* 長押しで移動 */
+[data-zone] .row:not(.done),.pcard .phead{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.pcard .phead{cursor:grab}
+.pressing{transition:transform .35s ease;transform:scale(.97)}
+.dragsrc{opacity:.3;outline:2px dashed var(--c);outline-offset:-4px;border-radius:12px}
+.ghost{position:fixed;left:0;top:0;z-index:1000;pointer-events:none;margin:0;background:var(--card,#fff);border-radius:14px;box-shadow:0 14px 40px rgba(0,0,0,.22),0 2px 8px rgba(0,0,0,.12);opacity:.96;list-style:none;transition:none}
+.ghost.pop{animation:gpop .18s ease-out}
+@keyframes gpop{from{transform-origin:center;scale:1}50%{scale:1.04}to{scale:1.02}}
+body.dragging,body.dragging *{cursor:grabbing!important}
+[data-zone].dropin{background:color-mix(in srgb,var(--c,var(--tint)) 8%,transparent);border-radius:12px}
+details.bk.dropin>summary{color:var(--tint)}
+@media (prefers-reduced-motion:reduce){.pressing{transition:none;transform:none}.ghost.pop{animation:none}}
 
 /* banners */
 .banner{border-radius:14px;padding:12px 14px;font-size:14px;display:flex;align-items:center;gap:10px;background:var(--warn-bg);color:var(--warn-ink);border:none;text-align:left;width:100%}
@@ -317,7 +329,7 @@ dialog.sheet .sheetopts{display:grid;grid-template-columns:1fr;gap:10px}
     <div id="carry"></div>
     <div>
       <div class="label"><span><b>今日やる</b></span><span class="cap" id="todayCap"></span></div>
-      <ul class="card list" id="todayList"></ul>
+      <ul class="card list" id="todayList" data-zone="today"></ul>
     </div>
     <div id="dueBox"></div>
     <div class="foot"><span>今日は5件まで。14日止まったら棚卸しへ。</span><button id="forget" type="button">この端末から合言葉を消す</button></div>
@@ -582,7 +594,7 @@ function row(t,{showProj=false,mode="normal"}={}){
   if(mode==="someday")right=`<button class="sbtn" data-act="unsomeday" data-id="${t.id}">控えに戻す</button>`;
   const cl=chatLink(t);
   if(cl)right=`<a class="icon chat" href="${esc(cl)}" aria-label="チャットを開く" title="チャットを開く">${ICON.chat}</a>`+right;
-  return `<li class="row${done?" done":""}" style="--c:${c}">
+  return `<li class="row${done?" done":""}" data-tid="${t.id}" style="--c:${c}">
     <button class="check" data-act="${done?"reopen":"complete"}" data-id="${t.id}" aria-label="${done?"未完了に戻す":"完了にする"}：${esc(t.title)}">${ICON.check}</button>
     <button class="body" data-act="edit" data-id="${t.id}"><span class="ttl">${esc(t.title)}</span>${meta?`<span class="meta">${meta}</span>`:""}</button>
     ${right}</li>`;
@@ -627,12 +639,12 @@ function renderProjects(){
   const aps=activeProjects();
   const cards=aps.map(p=>{
     const c=`var(--c-${p.color})`,nx=ofProject(p.id,"next"),bk=ofProject(p.id,"backlog"),sd=ofProject(p.id,"someday");
-    return `<article class="card pcard" style="--c:${c}">
-      <div class="phead"><span class="pdot"></span><h3>${esc(p.name)}</h3><span class="cap">次の一手 ${nx.length}</span><button class="icon" data-act="editproj" data-id="${p.id}" aria-label="${esc(p.name)}を編集">${ICON.more}</button></div>
-      <ul class="list">${nx.map(t=>row(t)).join("")||`<li class="empty">次の一手がありません。下に書くとここに入ります。</li>`}</ul>
+    return `<article class="card pcard" data-pid="${p.id}" style="--c:${c}">
+      <div class="phead" title="長押しで並べ替え"><span class="pdot"></span><h3>${esc(p.name)}</h3><span class="cap">次の一手 ${nx.length}</span><button class="icon" data-act="editproj" data-id="${p.id}" aria-label="${esc(p.name)}を編集">${ICON.more}</button></div>
+      <ul class="list" data-zone="next" data-pid="${p.id}">${nx.map(t=>row(t)).join("")||`<li class="empty">次の一手がありません。下に書くとここに入ります。</li>`}</ul>
       <form class="inadd" data-act="inadd" data-id="${p.id}" autocomplete="off"><span class="plus">＋</span><input aria-label="${esc(p.name)}に追加" placeholder="追加" enterkeyhint="done"></form>
-      ${bk.length?`<details class="bk" data-pid="${p.id}"${openBk.has(p.id)?" open":""}><summary><span>控え ${bk.length}件</span></summary><ul class="list">${bk.map(t=>row(t,{mode:"backlog"})).join("")}</ul></details>`:""}
-      ${sd.length?`<details class="bk" data-pid="${p.id}:s"${openBk.has(p.id+":s")?" open":""}><summary><span>いつか ${sd.length}件</span></summary><ul class="list">${sd.map(t=>row(t,{mode:"someday"})).join("")}</ul></details>`:""}
+      ${bk.length?`<details class="bk" data-pid="${p.id}"${openBk.has(p.id)?" open":""}><summary><span>控え ${bk.length}件</span></summary><ul class="list" data-zone="backlog" data-pid="${p.id}">${bk.map(t=>row(t,{mode:"backlog"})).join("")}</ul></details>`:""}
+      ${sd.length?`<details class="bk" data-pid="${p.id}:s"${openBk.has(p.id+":s")?" open":""}><summary><span>いつか ${sd.length}件</span></summary><ul class="list" data-zone="someday" data-pid="${p.id}">${sd.map(t=>row(t,{mode:"someday"})).join("")}</ul></details>`:""}
     </article>`;
   }).join("");
   const arch=projects.filter(p=>p.archived);
@@ -760,6 +772,7 @@ $("mtgForm").addEventListener("submit",e=>{
 
 const openBk=new Set();
 function render(){
+  if(drag){drag.pending=true;return}
   document.body.dataset.tab=tab;
   for(const b of document.querySelectorAll("#seg button"))b.setAttribute("aria-selected",b.dataset.tab===tab);
   const st=todos.filter(isStale).length;
@@ -815,6 +828,99 @@ $("addSheet").addEventListener("click",e=>{if(e.target===$("addSheet"))$("addShe
 $("sheetForm").addEventListener("submit",e=>{e.preventDefault();if(addTask($("sheetInput").value,addProject,addToday)){$("sheetInput").value="";$("addSheet").close()}});
 $("sheetMtg").onclick=()=>{$("addSheet").close();openMeeting(null)};
 $("seg").onclick=e=>{const b=e.target.closest("button[data-tab]");if(!b)return;tab=b.dataset.tab;render();$("mainCol").scrollTop=0;scrollTo({top:0})};
+
+// ---- 長押しで移動（タスク：同じリスト内の並べ替え・別案件・次の一手/控え/いつか・今日やる／案件カード：並べ替え）
+let drag=null,press=null,eatClick=false;
+const LONG_MS=matchMedia("(pointer:coarse)").matches?380:260;
+document.addEventListener("pointerdown",e=>{
+  if(e.button!==0||drag)return;
+  const li=e.target.closest("[data-zone] li.row[data-tid]:not(.done)"),card=!li&&e.target.closest(".pcard .phead")?.closest(".pcard");
+  const el=li||card;if(!el||e.target.closest("input,textarea,select"))return;
+  press={el,kind:li?"task":"proj",x:e.clientX,y:e.clientY,id:e.pointerId};
+  el.classList.add("pressing");
+  press.timer=setTimeout(()=>startDrag(e),LONG_MS);
+});
+function cancelPress(){if(press){clearTimeout(press.timer);press.el.classList.remove("pressing");press=null}}
+function startDrag(){
+  const {el,kind,x,y}=press;el.classList.remove("pressing");press=null;
+  const r=el.getBoundingClientRect(),g=el.cloneNode(true);
+  g.classList.add("ghost","pop");g.style.width=r.width+"px";g.style.setProperty("--c",getComputedStyle(el).getPropertyValue("--c"));
+  document.body.appendChild(g);el.classList.add("dragsrc");document.body.classList.add("dragging");
+  drag={el,kind,g,dx:x-r.left,dy:y-r.top,x,y,from:el.parentElement,next:el.nextSibling,zone:null,hoverT:null,hoverD:null};
+  moveGhost();navigator.vibrate?.(12);eatClick=true;
+  requestAnimationFrame(autoScroll);
+}
+function moveGhost(){drag.g.style.transform=`translate(${drag.x-drag.dx}px,${drag.y-drag.dy}px)`}
+document.addEventListener("pointermove",e=>{
+  if(press&&!drag){if(Math.hypot(e.clientX-press.x,e.clientY-press.y)>8)cancelPress();return}
+  if(!drag)return;
+  e.preventDefault();drag.x=e.clientX;drag.y=e.clientY;moveGhost();place();
+},{passive:false});
+document.addEventListener("touchmove",e=>{if(drag)e.preventDefault()},{passive:false});
+document.addEventListener("contextmenu",e=>{if(press||drag)e.preventDefault()});
+document.addEventListener("click",e=>{if(eatClick){e.preventDefault();e.stopPropagation();eatClick=false}},true);
+function place(){
+  const under=document.elementFromPoint(drag.x,drag.y);if(!under)return;
+  if(drag.kind==="proj"){
+    const grid=drag.el.parentElement,c=under.closest(".pcard");if(!c||c===drag.el||c.parentElement!==grid)return;
+    const r=c.getBoundingClientRect(),cols=getComputedStyle(grid).gridTemplateColumns.split(" ").length;
+    const before=cols>1?drag.x<r.left+r.width/2:drag.y<r.top+r.height/2;
+    grid.insertBefore(drag.el,before?c:c.nextSibling);return;
+  }
+  // 閉じた「控え」「いつか」の上で少し待つと開く
+  const sum=under.closest("details.bk:not([open])>summary");
+  if(sum){const d=sum.parentElement;if(drag.hoverD!==d){clearTimeout(drag.hoverT);drag.hoverD=d;drag.hoverT=setTimeout(()=>{d.open=true;openBk.add(d.dataset.pid)},450)}}
+  else{clearTimeout(drag.hoverT);drag.hoverD=null}
+  let ul=under.closest("ul[data-zone]");
+  if(!ul){const pc=under.closest(".pcard");if(pc&&!under.closest("details.bk"))ul=pc.querySelector('ul[data-zone="next"]')}
+  for(const z of document.querySelectorAll(".dropin"))if(z!==ul)z.classList.remove("dropin");
+  if(!ul)return;
+  ul.classList.add("dropin");
+  const rows=[...ul.querySelectorAll(":scope>li.row:not(.done)")].filter(x=>x!==drag.el);
+  const after=rows.find(x=>{const r=x.getBoundingClientRect();return drag.y<r.top+r.height/2});
+  const empty=ul.querySelector(":scope>li.empty");if(empty)empty.hidden=true;
+  if(after)ul.insertBefore(drag.el,after);
+  else{const firstDone=ul.querySelector(":scope>li.row.done");ul.insertBefore(drag.el,firstDone||null)}
+}
+function autoScroll(){
+  if(!drag)return;
+  const edge=70,h=innerHeight;let v=0;
+  if(drag.y<edge)v=-(edge-drag.y)/4;else if(drag.y>h-edge)v=(drag.y-(h-edge))/4;
+  if(v){const under=document.elementFromPoint(drag.x,Math.min(Math.max(drag.y,1),h-1));
+    let sc=under?.closest(".col");if(!sc||sc.scrollHeight<=sc.clientHeight)sc=document.scrollingElement;
+    sc.scrollTop+=v;place()}
+  requestAnimationFrame(autoScroll);
+}
+function endDrag(ok){
+  const d=drag;drag=null;clearTimeout(d.hoverT);
+  d.g.remove();d.el.classList.remove("dragsrc");document.body.classList.remove("dragging");
+  for(const z of document.querySelectorAll(".dropin"))z.classList.remove("dropin");
+  setTimeout(()=>{eatClick=false},0);
+  if(!ok){render();return}
+  if(d.kind==="proj"){
+    [...d.el.parentElement.querySelectorAll(":scope>.pcard[data-pid]")].forEach((c,i)=>{const p=projects.find(x=>x.id===c.dataset.pid);if(p&&p.sort!==i+1){p.sort=i+1;putProject(p)}});
+    commit();return;
+  }
+  const ul=d.el.parentElement,zone=ul?.dataset.zone,t=todos.find(x=>x.id===d.el.dataset.tid);
+  if(!zone||!t){render();return}
+  const ids=[...ul.querySelectorAll(":scope>li.row:not(.done)")].map(x=>x.dataset.tid),i=ids.indexOf(t.id);
+  const sv=id=>todos.find(x=>x.id===id)?.sort;
+  const a=i>0?sv(ids[i-1]):null,b=i<ids.length-1?sv(ids[i+1]):null;
+  const newSort=a!=null&&b!=null?(a+b)/2:a!=null?a+1:b!=null?b-1:maxSort()+1;
+  snapshot([t.id]);
+  let msg="";
+  if(zone==="today"){
+    if(!isToday(t)){if(todayCount()>=TODAY_MAX){render();toast("今日は5件まで。どれかを外してから入れてください");return}t.today=todayStr();msg="今日やるに入れました"}
+  }else{
+    const pid=ul.dataset.pid,moved=t.project!==pid,st=t.status!==zone;
+    if(moved||st)msg=`${moved?`「${proj(pid).name}」の`:""}${{next:"次の一手",backlog:"控え",someday:"いつか"}[zone]}に移しました`;
+    t.project=pid;t.status=zone;
+  }
+  t.sort=newSort;put(t);commit(msg,{undo:!!msg});
+}
+document.addEventListener("pointerup",e=>{if(press)cancelPress();if(drag)endDrag(true)});
+document.addEventListener("pointercancel",e=>{if(press)cancelPress();if(drag)endDrag(false)});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&drag)endDrag(false)});
 
 // ---- task dialog
 let editing=null,editStatus="next";
