@@ -10,7 +10,7 @@
 <meta name="robots" content="noindex,nofollow">
 <title>TODO</title>
 <style>
-/* 溜めないTODO：案件ごとに「次の一手」は3件まで、今日は5件まで、14日止まったら棚卸しへ */
+/* 溜めないTODO：「次の一手」は件数制限なし（12/3 本人）、今日は5件まで、14日止まったら棚卸しへ */
 :root{
   --bg:#f2f2f7; --card:#fff; --ink:#1c1c1e; --muted:#8a8a8e; --sep:#e5e5ea; --fill:#ececf0; --tint:#007aff;
   --danger:#ff3b30; --good:#34c759; --warn-bg:#fff4e0; --warn-ink:#9a5a00;
@@ -320,7 +320,7 @@ dialog.sheet .sheetopts{display:grid;grid-template-columns:1fr;gap:10px}
       <ul class="card list" id="todayList"></ul>
     </div>
     <div id="dueBox"></div>
-    <div class="foot"><span>次の一手は案件ごとに3件・今日は5件まで。14日止まったら棚卸しへ。</span><button id="forget" type="button">この端末から合言葉を消す</button></div>
+    <div class="foot"><span>今日は5件まで。14日止まったら棚卸しへ。</span><button id="forget" type="button">この端末から合言葉を消す</button></div>
   </section>
 
   <section class="col" id="mainCol" aria-label="案件">
@@ -425,7 +425,7 @@ dialog.sheet .sheetopts{display:grid;grid-template-columns:1fr;gap:10px}
 
 <script>
 "use strict";
-const NEXT_MAX=3, TODAY_MAX=5, STALE_DAYS=14, SOMEDAY_STALE_DAYS=60;
+const TODAY_MAX=5, STALE_DAYS=14, SOMEDAY_STALE_DAYS=60;
 const COLORS=["blue","indigo","purple","pink","red","orange","yellow","green","teal","gray","brown"];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -485,18 +485,16 @@ function commit(msg,{undo=false}={}){render();flush();if(msg)toast(msg,undo)}
 function addTask(title,pid,today){
   title=title.trim();if(!title)return;
   if(!projects.some(p=>p.id===pid&&!p.archived)){toast("案件を選んでください");return false}
-  const nextFull=ofProject(pid,"next").length>=NEXT_MAX;
   let wantToday=today&&todayCount()<TODAY_MAX;
   const now=new Date().toISOString();
-  put({id:uuid(),project:pid,title,note:"",status:nextFull?"backlog":"next",today:wantToday?todayStr():null,due:null,sort:maxSort()+1,created_at:now,touched_at:now,done_at:null});
+  put({id:uuid(),project:pid,title,note:"",status:"next",today:wantToday?todayStr():null,due:null,sort:maxSort()+1,created_at:now,touched_at:now,done_at:null});
   const msgs=[];
-  if(nextFull)msgs.push("次の一手が3件埋まっているので「控え」に入れました");
   if(today&&!wantToday)msgs.push("今日は5件まで。今日やるには入れていません");
   commit(msgs.join("。"));
   return true;
 }
 function promoteFromBacklog(pid){
-  if(ofProject(pid,"next").length>=NEXT_MAX)return null;
+  if(ofProject(pid,"next").length)return null; // 次の一手が空になったときだけ控えから上げる
   const b=ofProject(pid,"backlog")[0];if(!b)return null;
   b.status="next";b.sort=maxSort()+1;put(b);return b;
 }
@@ -531,8 +529,8 @@ function complete(id){
 function reopen(id){
   const t=todos.find(x=>x.id===id);if(!t)return;
   snapshot([id]);
-  t.status=ofProject(t.project,"next").length<NEXT_MAX?"next":"backlog";t.done_at=null;t.today=null;put(t);
-  commit(t.status==="next"?"次の一手に戻しました":"次の一手が埋まっているので控えに戻しました",{undo:true});
+  t.status="next";t.done_at=null;t.today=null;put(t);
+  commit("次の一手に戻しました",{undo:true});
 }
 function toggleToday(id){
   const t=todos.find(x=>x.id===id);if(!t)return;
@@ -544,7 +542,6 @@ function toggleToday(id){
 }
 function promote(id){
   const t=todos.find(x=>x.id===id);if(!t)return;
-  if(ofProject(t.project,"next").length>=NEXT_MAX){toast("次の一手は3件まで。どれかを終わらせるか控えに下げてください");return}
   t.status="next";t.sort=maxSort()+1;put(t);commit();
 }
 function setStatus(id,status,msg){
@@ -631,9 +628,9 @@ function renderProjects(){
   const cards=aps.map(p=>{
     const c=`var(--c-${p.color})`,nx=ofProject(p.id,"next"),bk=ofProject(p.id,"backlog"),sd=ofProject(p.id,"someday");
     return `<article class="card pcard" style="--c:${c}">
-      <div class="phead"><span class="pdot"></span><h3>${esc(p.name)}</h3><span class="cap${nx.length>=NEXT_MAX?" full":""}">次の一手 ${nx.length}/${NEXT_MAX}</span><button class="icon" data-act="editproj" data-id="${p.id}" aria-label="${esc(p.name)}を編集">${ICON.more}</button></div>
+      <div class="phead"><span class="pdot"></span><h3>${esc(p.name)}</h3><span class="cap">次の一手 ${nx.length}</span><button class="icon" data-act="editproj" data-id="${p.id}" aria-label="${esc(p.name)}を編集">${ICON.more}</button></div>
       <ul class="list">${nx.map(t=>row(t)).join("")||`<li class="empty">次の一手がありません。下に書くとここに入ります。</li>`}</ul>
-      <form class="inadd" data-act="inadd" data-id="${p.id}" autocomplete="off"><span class="plus">＋</span><input aria-label="${esc(p.name)}に追加" placeholder="${nx.length>=NEXT_MAX?"追加（控えに入ります）":"追加"}" enterkeyhint="done"></form>
+      <form class="inadd" data-act="inadd" data-id="${p.id}" autocomplete="off"><span class="plus">＋</span><input aria-label="${esc(p.name)}に追加" placeholder="追加" enterkeyhint="done"></form>
       ${bk.length?`<details class="bk" data-pid="${p.id}"${openBk.has(p.id)?" open":""}><summary><span>控え ${bk.length}件</span></summary><ul class="list">${bk.map(t=>row(t,{mode:"backlog"})).join("")}</ul></details>`:""}
       ${sd.length?`<details class="bk" data-pid="${p.id}:s"${openBk.has(p.id+":s")?" open":""}><summary><span>いつか ${sd.length}件</span></summary><ul class="list">${sd.map(t=>row(t,{mode:"someday"})).join("")}</ul></details>`:""}
     </article>`;
@@ -722,10 +719,10 @@ function naToTodo(mid,nid){
   const m=meetings.find(x=>x.id===mid);const n=m?.nas?.find(x=>x.id===nid);if(!n||n.task)return;
   let pid=m.project&&projects.some(p=>p.id===m.project&&!p.archived)?m.project:addProject;
   if(!projects.some(p=>p.id===pid&&!p.archived)){toast("案件を選んでください");return}
-  const nextFull=ofProject(pid,"next").length>=NEXT_MAX,now=new Date().toISOString(),id=uuid();
-  put({id,project:pid,title:n.text,note:`MTG：${md(m.day)} ${m.title}`,status:nextFull?"backlog":"next",today:null,due:null,sort:maxSort()+1,created_at:now,touched_at:now,done_at:null});
+  const now=new Date().toISOString(),id=uuid();
+  put({id,project:pid,title:n.text,note:`MTG：${md(m.day)} ${m.title}`,status:"next",today:null,due:null,sort:maxSort()+1,created_at:now,touched_at:now,done_at:null});
   n.task=id;putMeeting(m);
-  commit(`「${proj(pid).name}」の${nextFull?"控え":"次の一手"}に入れました`);
+  commit(`「${proj(pid).name}」の次の一手に入れました`);
 }
 
 // ---- meeting dialog
@@ -842,7 +839,6 @@ $("taskForm").addEventListener("submit",e=>{
   const t=editing,title=$("tTitle").value.trim();if(!title)return;
   const pid=$("tProject").value,wasDone=t.status==="done";
   const hint=m=>{$("tHint").textContent=m;$("tHint").hidden=false};
-  if(!wasDone&&editStatus==="next"&&(t.status!=="next"||t.project!==pid)&&ofProject(pid,"next").filter(x=>x.id!==t.id).length>=NEXT_MAX)return hint("この案件の次の一手は3件埋まっています。「控え」を選ぶか、先にどれかを終わらせてください。");
   const wantToday=$("tToday").checked&&editStatus!=="someday";
   if(!wasDone&&wantToday&&!isToday(t)&&todayCount()>=TODAY_MAX)return hint("今日は5件まで。どれかを外してから入れてください。");
   const oldProject=t.project,oldStatus=t.status;
